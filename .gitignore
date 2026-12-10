@@ -1,0 +1,31 @@
+# Database and email credentials
+includes/db.php
+mortgage-mail.php
+.env
+.env.*
+!.env.example
+config.local.php
+
+# Composer dependencies
+/vendor/
+
+# Uploaded private files
+/uploads/
+/private/
+/storage/
+
+# Database backups
+*.sql
+*.dump
+*.backup
+
+# Development files
+.vscode/
+.postman/
+*.log
+
+# Database testing files
+check_pg.php
+test_db.php
+test_mail.php
+/postman/
