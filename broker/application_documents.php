@@ -181,8 +181,35 @@ try {
 
             $pdo->commit();
 
-            $_SESSION["document_success"] =
-                "Document requested successfully!";
+require_once __DIR__ . "/../includes/notification_helpers.php";
+
+// Notify the borrowers about the requested document
+$emailSent = notifyApplicationBorrowers(
+    $pdo,
+    $applicationId,
+    "Document Required",
+
+    "Your mortgage broker has requested a document "
+    . "for application #" . $applicationId . ".\n\n"
+
+    . "Please log in to your SailouMortgage account "
+    . "to view the requested document and upload it."
+);
+
+// Store the success message
+$_SESSION["document_success"] =
+    "Document requested successfully!";
+
+if ($emailSent) {
+
+    $_SESSION["document_success"] .=
+        " Email notification sent.";
+
+} else {
+
+    $_SESSION["document_success"] .=
+        " One or more email notifications could not be sent.";
+}
 
             header(
                 "Location: application_documents.php?id=" .
