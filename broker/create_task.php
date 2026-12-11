@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -146,18 +145,52 @@ try {
             ]);
 
             // Confirm the task was created
-            if ($stmt->fetchColumn()) {
+if ($stmt->fetchColumn()) {
 
-                $_SESSION["task_success"] =
-                    "Task created and assigned successfully!";
+    $stmt->closeCursor();
 
-                header("Location: create_task.php");
-                exit;
+    require_once __DIR__ . "/../includes/notification_helpers.php";
 
-            } else {
-                $errors[] =
-                    "Unable to assign task. Check the application and broker.";
-            }
+    // Notify the assigned broker
+    $emailSent = notifyAssignedBroker(
+        $pdo,
+        $brokerId,
+        $supervisorId,
+        "New Task Assigned",
+
+        "Your supervisor has assigned you a new task "
+        . "for mortgage application #" . $applicationId . ".\n\n"
+
+        . "Priority: " . $priority . "\n"
+        . "Due Date: " . $dueDate . "\n\n"
+
+        . "Please log in to your broker dashboard "
+        . "to view the task details."
+    );
+
+    // Store the success message
+    $_SESSION["task_success"] =
+        "Task created and assigned successfully!";
+
+    if ($emailSent) {
+
+        $_SESSION["task_success"] .=
+            " Email notification sent.";
+
+    } else {
+
+        $_SESSION["task_success"] .=
+            " However, the email notification could not be sent.";
+    }
+
+    header("Location: create_task.php");
+    exit;
+
+} else {
+
+    $errors[] =
+        "Unable to assign task. Check the application and broker.";
+}
         }
     }
 
