@@ -101,9 +101,39 @@ try {
     }
 
 
-    // Display a success message after closing
+    $stmt->closeCursor();
+
+require_once __DIR__ . "/../includes/notification_helpers.php";
+
+// Notify borrowers that the application has closed
+$emailSent = notifyApplicationBorrowers(
+    $pdo,
+    $applicationId,
+    "Application Completed",
+
+    "Your mortgage application #" . $applicationId
+    . " has been closed in our system.\n\n"
+
+    . "Please log in to your SailouMortgage account "
+    . "to review your application details.\n\n"
+
+    . "Thank you for choosing SailouMortgage."
+);
+
+// Store the success message
 $_SESSION["application_status_message"] =
     "Application closed successfully!";
+
+if ($emailSent) {
+
+    $_SESSION["application_status_message"] .=
+        " Email notification sent.";
+
+} else {
+
+    $_SESSION["application_status_message"] .=
+        " One or more email notifications could not be sent.";
+}
 
     // Return to the application page
     header("Location: view_application.php?id=" . $applicationId);
