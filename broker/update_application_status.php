@@ -85,9 +85,35 @@ try {
         exit("Application unavailable or its status has changed.");
     }
 
-    // Store a temporary success message
-    $_SESSION["application_status_message"] =
-        "Application status updated successfully!";
+   require_once __DIR__ . "/../includes/notification_helpers.php";
+
+// Notify borrowers about the application status change
+$emailSent = notifyApplicationBorrowers(
+    $pdo,
+    $applicationId,
+    "Application Status Updated",
+
+    "The status of your mortgage application #"
+    . $applicationId . " has changed.\n\n"
+
+    . "Please log in to your SailouMortgage account "
+    . "to view the updated status and any required actions."
+);
+
+// Store the success message
+$_SESSION["application_status_message"] =
+    "Application status updated successfully!";
+
+if ($emailSent) {
+
+    $_SESSION["application_status_message"] .=
+        " Email notification sent.";
+
+} else {
+
+    $_SESSION["application_status_message"] .=
+        " One or more email notifications could not be sent.";
+}
 
     // Return to the application details
     header("Location: view_application.php?id=" . $applicationId);
