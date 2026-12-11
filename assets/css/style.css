@@ -2031,3 +2031,45 @@ body.dashboard-page {
     background-color: #066570;
 }
 
+
+/* ADMINISTRATOR STAFF ACTIONS */
+
+.admin-staff-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.admin-staff-actions form {
+    margin: 0;
+}
+
+.admin-staff-btn {
+    display: inline-block;
+    background-color: var(--teal);
+    color: var(--white);
+    padding: 8px 14px;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+    font-weight: bold;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.admin-staff-btn:hover {
+    background-color: var(--navy);
+}
+
+.admin-staff-delete-btn {
+    background-color: var(--navy);
+}
+
+.admin-staff-delete-btn:hover {
+    background-color: var(--teal);
+}
+
+
+
