@@ -125,8 +125,38 @@ try {
 
     $pdo->commit();
 
-    $_SESSION["document_success"] =
-        "Document marked as " . $decision . " successfully!";
+// Store the review result
+$_SESSION["document_success"] =
+    "Document marked as " . $decision . " successfully!";
+
+// Notify borrowers when a document is rejected
+if ($decision === "Rejected") {
+
+    require_once __DIR__ . "/../includes/notification_helpers.php";
+
+    $emailSent = notifyApplicationBorrowers(
+        $pdo,
+        $applicationId,
+        "Document Requires Attention",
+
+        "A document submitted for mortgage application #"
+        . $applicationId . " requires your attention.\n\n"
+
+        . "Please log in to your account to review "
+        . "the broker's notes and upload a replacement document."
+    );
+
+    if ($emailSent) {
+
+        $_SESSION["document_success"] .=
+            " Email notification sent.";
+
+    } else {
+
+        $_SESSION["document_success"] .=
+            " One or more email notifications could not be sent.";
+    }
+}
 
     header(
         "Location: application_documents.php?id=" .
