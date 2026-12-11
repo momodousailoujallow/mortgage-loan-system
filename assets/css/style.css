@@ -1982,3 +1982,52 @@ body.dashboard-page {
     border-radius: 6px;
 }
 
+
+
+/* CARD STYLING */
+
+.auth-card,
+.dashboard-shell,
+.admin-dashboard-card,
+.admin-form-card,
+.admin-table-card,
+.broker-dashboard-card,
+.broker-form-card,
+.broker-table-card,
+.broker-profile-card,
+.borrower-dashboard-card,
+.borrower-form-card,
+.borrower-table-card,
+.dashboard-stat-card,
+.profile-card {
+    box-shadow: none;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+}
+
+/* Service cards */
+
+.service-card:hover {
+    box-shadow: none;
+    transform: none;
+}
+
+/* LOGOUT BUTTONS */
+
+.admin-logout-btn,
+.broker-logout-btn,
+.borrower-logout-btn {
+    background-color: var(--teal);
+    color: var(--white);
+    border: none;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.admin-logout-btn:hover,
+.broker-logout-btn:hover,
+.borrower-logout-btn:hover {
+    background-color: #066570;
+}
+
