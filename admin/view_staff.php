@@ -26,6 +26,7 @@ try {
                 b.last_name,
                 b.email,
                 b.phone,
+                b.hire_date,
                 b.role,
                 s.first_name AS supervisor_first_name,
                 s.last_name AS supervisor_last_name
@@ -96,6 +97,7 @@ function e($value) {
             <th>Full Name</th>
             <th>Email</th>
             <th>Phone</th>
+            <th>Hire Date</th>
             <th>Role</th>
             <th>Assigned Supervisor</th>
         </tr>
@@ -116,6 +118,10 @@ function e($value) {
 
                 <td>
                     <?= e($staff["phone"] ?: "Not provided") ?>
+                </td>
+
+                <td>
+                    <?= e($staff["hire_date"] ?: "Not provided") ?>
                 </td>
 
                 <td><?= e(ucfirst($staff["role"])) ?></td>
