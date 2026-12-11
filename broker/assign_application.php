@@ -110,18 +110,51 @@ try {
             ]);
 
             // Check whether the assignment succeeded
-            if ($stmt->fetchColumn()) {
+// Check whether the assignment succeeded
+if ($stmt->fetchColumn()) {
 
-                $_SESSION["assignment_success"] =
-                    "Application assigned successfully!";
+    $stmt->closeCursor();
 
-                header("Location: assign_application.php");
-                exit;
+    require_once __DIR__ . "/../includes/notification_helpers.php";
 
-            } else {
-                $errors[] =
-                    "Assignment failed. Check the application and broker.";
-            }
+    // Notify the assigned broker
+    $emailSent = notifyAssignedBroker(
+        $pdo,
+        $brokerId,
+        $supervisorId,
+        "Application Assigned",
+
+        "Your supervisor has assigned mortgage application #"
+        . $applicationId . " to you.\n\n"
+        . "Please log in to your broker dashboard "
+        . "to review the application."
+    );
+
+    // Store the assignment result
+    $_SESSION["assignment_success"] =
+        "Application assigned successfully!";
+
+    // Display the email result
+    if ($emailSent) {
+
+        $_SESSION["assignment_success"] .=
+            " Email notification sent.";
+
+    } else {
+
+        $_SESSION["assignment_success"] .=
+            " However, the email notification could not be sent.";
+    }
+
+    // Redirect the supervisor
+    header("Location: assign_application.php");
+    exit;
+
+} else {
+
+    $errors[] =
+        "Assignment failed. Check the application and broker.";
+}
         }
     }
 
