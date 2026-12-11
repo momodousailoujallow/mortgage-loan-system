@@ -476,6 +476,14 @@ try {
             </button>
 
         </form>
+        <!-- Edit personal information -->
+<div class="borrower-page-actions">
+
+    <a href="edit_profile.php">
+        Edit My Profile
+    </a>
+
+</div>
 
         <!-- Change password -->
         <h3>Change Password</h3>
