@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -27,6 +26,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $email = strtolower(trim($_POST["email"] ?? ""));
     $password = $_POST["password"] ?? "";
     $role = $_POST["role"] ?? "";
+    $hireDate = is_string($_POST["hire_date"] ?? null) ? trim($_POST["hire_date"]) : "";
 
     // Validate the form
     if (!hash_equals($_SESSION["csrf_token"], $_POST["csrf_token"] ?? "")) {
@@ -48,6 +48,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if (!in_array($role, ["broker", "supervisor"], true)) {
         $errors[] = "Invalid broker role.";
     }
+    $date = DateTime::createFromFormat("!Y-m-d", $hireDate);
+    if (!$date || $date->format("Y-m-d") !== $hireDate ||
+        $date > new DateTime("today")) {
+        $errors[] = "Enter a valid hire date.";
+    }
 
     if (empty($errors)) {
         try {
@@ -59,9 +64,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             // Insert the new broker
             $sql = "INSERT INTO mortgage_app.broker
-                    (first_name, last_name, email, password_hash, role)
+                    (first_name, last_name, email, password_hash, hire_date, role)
                     VALUES
-                    (:first_name, :last_name, :email, :password_hash, :role)";
+                    (:first_name, :last_name, :email, :password_hash, :hire_date, :role)";
 
             $stmt = $pdo->prepare($sql);
 
@@ -70,6 +75,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 "last_name" => $lastName,
                 "email" => $email,
                 "password_hash" => $passwordHash,
+                "hire_date" => $hireDate,
                 "role" => $role
             ]);
 
@@ -150,6 +156,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                autocomplete="new-password" required>
 
         <small>Password must contain at least 12 characters.</small>
+
+        <!-- Staff Hire Date -->
+<label for="hire_date">Hire Date</label>
+
+<input type="date"
+       id="hire_date"
+       name="hire_date"
+       max="<?= date("Y-m-d") ?>"
+       required>
+
 
         <label for="role">Staff Role</label>
 
