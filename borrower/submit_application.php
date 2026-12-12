@@ -1,5 +1,4 @@
 <?php
-
 session_start();
 
 // Allow logged-in borrowers only
@@ -29,7 +28,7 @@ if (
     exit("Invalid form submission.");
 }
 
-// Get the application and borrower IDs
+// Retrieve application and borrower IDs
 $applicationId = filter_input(
     INPUT_POST,
     "application_id",
@@ -39,6 +38,7 @@ $applicationId = filter_input(
 $borrowerId = (int)$_SESSION["user_id"];
 
 if (!$applicationId || $applicationId <= 0) {
+    http_response_code(400);
     exit("Invalid application ID.");
 }
 
@@ -49,14 +49,15 @@ try {
     // Start a database transaction
     $pdo->beginTransaction();
 
-    // Prevent simultaneous submissions from affecting workload selection
+    // Prevent simultaneous submissions and invitation changes
     $pdo->exec(
         "LOCK TABLE mortgage_app.loanapplication
          IN SHARE ROW EXCLUSIVE MODE"
     );
 
-    // Check ownership and confirm the application is a draft
+    // Only the primary borrower can submit a draft
     $sql = "SELECT a.application_id,
+                   a.application_type,
                    a.property_id,
                    a.requested_loan_amount,
                    a.expected_closing_date
@@ -68,6 +69,7 @@ try {
 
             WHERE a.application_id = :application_id
             AND s.borrower_id = :borrower_id
+            AND s.is_primary = TRUE
             AND a.application_status = 'Draft'";
 
     $stmt = $pdo->prepare($sql);
@@ -79,20 +81,81 @@ try {
 
     $application = $stmt->fetch();
 
+    // Confirm the application exists
     if (!$application) {
+
         $pdo->rollBack();
+
         http_response_code(404);
-        exit("Draft application not found.");
+        exit("Draft application not found or access denied.");
     }
 
-    // Check that required information has been entered
+    // Check required application information
     if (
         empty($application["property_id"]) ||
         empty($application["requested_loan_amount"]) ||
         empty($application["expected_closing_date"])
     ) {
         $pdo->rollBack();
+
         exit("Complete all required information before submitting.");
+    }
+
+    // Process joint application participants
+    if ($application["application_type"] === "Joint") {
+
+        // Register all borrowers who accepted their invitations
+        $sql = "INSERT INTO mortgage_app.submits
+                (
+                    borrower_id,
+                    application_id,
+                    is_primary
+                )
+
+                SELECT invited_borrower_id,
+                       application_id,
+                       FALSE
+
+                FROM mortgage_app.joint_application_invitation
+
+                WHERE application_id = :application_id
+                AND invited_by_borrower_id = :borrower_id
+                AND invitation_status = 'Accepted'";
+
+        $stmt = $pdo->prepare($sql);
+
+        $stmt->execute([
+            "application_id" => $applicationId,
+            "borrower_id" => $borrowerId
+        ]);
+
+        // Joint applications require at least one co-borrower
+        if ($stmt->rowCount() < 1) {
+
+            $pdo->rollBack();
+
+            http_response_code(409);
+
+            exit(
+                "At least one co-borrower must accept "
+                . "your invitation before submission."
+            );
+        }
+
+        // Cancel outstanding invitations
+        $sql = "UPDATE mortgage_app.joint_application_invitation
+
+                SET invitation_status = 'Cancelled',
+                    responded_at = CURRENT_TIMESTAMP
+
+                WHERE application_id = :application_id
+                AND invitation_status = 'Pending'";
+
+        $stmt = $pdo->prepare($sql);
+
+        $stmt->execute([
+            "application_id" => $applicationId
+        ]);
     }
 
     // Find the supervisor with the fewest active applications
@@ -103,6 +166,7 @@ try {
 
             LEFT JOIN mortgage_app.loanapplication AS a
                 ON b.broker_id = a.supervisor_id
+
                 AND a.application_status IN (
                     'Pending',
                     'Submitted',
@@ -120,15 +184,18 @@ try {
             LIMIT 1";
 
     $stmt = $pdo->query($sql);
+
     $supervisor = $stmt->fetch();
 
     // Ensure a supervisor is available
     if (!$supervisor) {
+
         $pdo->rollBack();
+
         exit("No supervisor is currently available. Please try again later.");
     }
 
-    $supervisorId = $supervisor["broker_id"];
+    $supervisorId = (int)$supervisor["broker_id"];
 
     // Submit the application and assign the supervisor
     $sql = "UPDATE mortgage_app.loanapplication
@@ -150,103 +217,136 @@ try {
 
     // Confirm that the application was updated
     if ($stmt->rowCount() !== 1) {
+
         $pdo->rollBack();
+
         exit("Unable to submit the application.");
     }
 
-    // Save all database changes
+    // Save the application and borrower relationships
     $pdo->commit();
-    // Send application submission notifications
-try {
 
-    require_once __DIR__ . "/../includes/mailer.php";
+    // Send submission notifications
+    try {
 
-    // Retrieve borrower information
-    $stmt = $pdo->prepare(
-        "SELECT first_name, email
-         FROM mortgage_app.borrower
-         WHERE borrower_id = :borrower_id"
-    );
+        require_once __DIR__ . "/../includes/mailer.php";
 
-    $stmt->execute([
-        "borrower_id" => $borrowerId
-    ]);
+        // Retrieve all participating borrowers
+        $stmt = $pdo->prepare(
+            "SELECT b.first_name, b.email
 
-    $borrower = $stmt->fetch();
+             FROM mortgage_app.borrower AS b
 
-    // Retrieve assigned supervisor information
-    $stmt = $pdo->prepare(
-        "SELECT first_name, email
-         FROM mortgage_app.broker
-         WHERE broker_id = :supervisor_id
-         AND role = 'supervisor'"
-    );
+             JOIN mortgage_app.submits AS s
+                 ON b.borrower_id = s.borrower_id
 
-    $stmt->execute([
-        "supervisor_id" => $supervisorId
-    ]);
-
-    $supervisor = $stmt->fetch();
-
-    // Notify the borrower
-    if ($borrower) {
-
-        $subject = "SailouMortgage - Application Submitted";
-
-        $message = "Hello " . $borrower["first_name"] . ",\n\n"
-            . "Your mortgage application #"
-            . $applicationId
-            . " has been submitted successfully.\n\n"
-            . "Our mortgage team will review your application "
-            . "and contact you if additional information is needed.\n\n"
-            . "You can track your application through your dashboard.\n\n"
-            . "Best regards,\n"
-            . "SailouMortgage";
-
-        sendMortgageEmail(
-            $borrower["email"],
-            $subject,
-            $message
+             WHERE s.application_id = :application_id"
         );
+
+        $stmt->execute([
+            "application_id" => $applicationId
+        ]);
+
+        $borrowers = $stmt->fetchAll();
+
+        // Retrieve assigned supervisor information
+        $stmt = $pdo->prepare(
+            "SELECT first_name, email
+
+             FROM mortgage_app.broker
+
+             WHERE broker_id = :supervisor_id
+             AND role = 'supervisor'"
+        );
+
+        $stmt->execute([
+            "supervisor_id" => $supervisorId
+        ]);
+
+        $supervisor = $stmt->fetch();
+
+        // Notify every participating borrower
+        foreach ($borrowers as $borrower) {
+
+            $subject = "SailouMortgage - Application Submitted";
+
+            $message = "Hello "
+                . $borrower["first_name"] . ",\n\n"
+
+                . "Your mortgage application #"
+                . $applicationId
+                . " has been submitted successfully.\n\n"
+
+                . "Application Type: "
+                . $application["application_type"] . "\n\n"
+
+                . "Our mortgage team will review your application "
+                . "and contact you if additional information is needed.\n\n"
+
+                . "You can track your application through your dashboard.\n\n"
+
+                . "Best regards,\n"
+                . "SailouMortgage";
+
+            try {
+                sendMortgageEmail(
+                    $borrower["email"],
+                    $subject,
+                    $message
+                );
+            } catch (Throwable $emailError) {
+                error_log($emailError->getMessage());
+            }
+        }
+
+        // Notify the assigned supervisor
+        if ($supervisor) {
+
+            $subject = "SailouMortgage - New Application Assigned";
+
+            $message = "Hello "
+                . $supervisor["first_name"] . ",\n\n"
+
+                . "A new mortgage application #"
+                . $applicationId
+                . " has been assigned to you.\n\n"
+
+                . "Application Type: "
+                . $application["application_type"] . "\n\n"
+
+                . "Number of Borrowers: "
+                . count($borrowers) . "\n\n"
+
+                . "Please log in to your supervisor dashboard "
+                . "to review the application and assign it to a broker.\n\n"
+
+                . "Best regards,\n"
+                . "SailouMortgage";
+
+            sendMortgageEmail(
+                $supervisor["email"],
+                $subject,
+                $message
+            );
+        }
+
+    } catch (Throwable $emailError) {
+
+        // Email failure must not cancel the application
+        error_log($emailError->getMessage());
     }
 
-    // Notify the assigned supervisor
-    if ($supervisor) {
+    // Store the success message
+    $_SESSION["success_message"] =
+        "Application #$applicationId submitted successfully!";
 
-        $subject = "SailouMortgage - New Application Assigned";
-
-        $message = "Hello " . $supervisor["first_name"] . ",\n\n"
-            . "A new mortgage application #"
-            . $applicationId
-            . " has been assigned to you.\n\n"
-            . "Please log in to your supervisor dashboard "
-            . "to review the application and assign it to a broker.\n\n"
-            . "Best regards,\n"
-            . "SailouMortgage";
-
-        sendMortgageEmail(
-            $supervisor["email"],
-            $subject,
-            $message
-        );
-    }
-
-} catch (Throwable $emailError) {
-
-    // Log email errors without cancelling the application
-    error_log($emailError->getMessage());
-}
-
-// Store a temporary success message
-$_SESSION["success_message"] = "Application #$applicationId submitted successfully!";
-
-// Redirect the borrower
-header("Location: my_applications.php");
-exit;
+    // Redirect the borrower
+    header("Location: my_applications.php");
+    exit;
 
 } catch (PDOException $e) {
 
-    // Cancel changes if something fails
+    // Cancel database changes if submission fails
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
@@ -254,6 +354,6 @@ exit;
     error_log($e->getMessage());
 
     http_response_code(500);
+
     exit("Unable to submit application. Please try again.");
 }
-?>

@@ -48,6 +48,8 @@ require __DIR__ . "/../includes/dashboard_stats.php";
             <a href="start_application.php">Start New Application</a>
 
             <a href="my_applications.php">My Applications</a>
+            
+            <a href="my_invitations.php">My Invitations</a>
 
         </nav>
 

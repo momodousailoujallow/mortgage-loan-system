@@ -28,10 +28,11 @@ if (empty($_SESSION["csrf_token"])) {
 }
 
 // Private document storage location
-$storageDir = dirname(__DIR__, 3) ."/private/mortgage-documents";
+$storageDir = dirname(__DIR__, 3) . "/private/mortgage-documents";
 
 $newPath = null;
 
+// Escape displayed information
 function e($value) {
     return htmlspecialchars(
         (string)($value ?? ""),
@@ -49,7 +50,7 @@ try {
         $pdo->beginTransaction();
     }
 
-    // Verify that this application belongs to the borrower
+    // Verify that the borrower belongs to the application
     $sql = "SELECT a.application_id,
                    a.application_status
 
@@ -87,6 +88,7 @@ try {
         exit("Application not found or access denied.");
     }
 
+    // Determine whether documents can be uploaded
     $canUpload = in_array(
         $application["application_status"],
         ["Submitted", "Pending", "Under Review"],
@@ -145,12 +147,13 @@ try {
             exit("Only PDF documents are allowed.");
         }
 
-        // Check that the document was requested or rejected
+        // Ensure the document belongs to the current borrower
         $sql = "SELECT storage_key
                 FROM mortgage_app.applicationdocument
 
                 WHERE application_id = :application_id
                 AND document_number = :document_number
+                AND borrower_id = :borrower_id
                 AND status IN ('Requested', 'Rejected')
 
                 FOR UPDATE";
@@ -159,7 +162,8 @@ try {
 
         $stmt->execute([
             "application_id" => $applicationId,
-            "document_number" => $documentNumber
+            "document_number" => $documentNumber,
+            "borrower_id" => $borrowerId
         ]);
 
         $document = $stmt->fetch();
@@ -184,7 +188,7 @@ try {
 
         $newPath = $destination;
 
-        // Update the document information in PostgreSQL
+        // Update only the current borrower's document
         $sql = "UPDATE mortgage_app.applicationdocument
 
                 SET storage_key = :storage_key,
@@ -192,19 +196,21 @@ try {
                     upload_date = CURRENT_DATE
 
                 WHERE application_id = :application_id
-                AND document_number = :document_number";
+                AND document_number = :document_number
+                AND borrower_id = :borrower_id";
 
         $stmt = $pdo->prepare($sql);
 
         $stmt->execute([
             "storage_key" => $storageKey,
             "application_id" => $applicationId,
-            "document_number" => $documentNumber
+            "document_number" => $documentNumber,
+            "borrower_id" => $borrowerId
         ]);
 
         $pdo->commit();
 
-        // Remove the previous file after a successful replacement
+        // Remove the previous file after successful replacement
         if (
             $oldKey &&
             preg_match('/^[a-f0-9]{32}\.pdf$/D', $oldKey) &&
@@ -224,7 +230,7 @@ try {
         exit;
     }
 
-    // Retrieve all requested documents
+    // Retrieve only this borrower's requested documents
     $sql = "SELECT document_number,
                    document_type,
                    status,
@@ -234,13 +240,15 @@ try {
             FROM mortgage_app.applicationdocument
 
             WHERE application_id = :application_id
+            AND borrower_id = :borrower_id
 
             ORDER BY document_number";
 
     $stmt = $pdo->prepare($sql);
 
     $stmt->execute([
-        "application_id" => $applicationId
+        "application_id" => $applicationId,
+        "borrower_id" => $borrowerId
     ]);
 
     $documents = $stmt->fetchAll();
@@ -248,6 +256,7 @@ try {
 } catch (Throwable $e) {
 
     if (isset($pdo) && $pdo->inTransaction()) {
+
         $pdo->rollBack();
 
         // Remove the uploaded file if the database update failed
@@ -263,9 +272,9 @@ try {
 }
 ?>
 
-
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -296,7 +305,7 @@ try {
 
     <?php if (empty($documents)): ?>
 
-        <p>No documents have been requested yet.</p>
+        <p>No documents have been requested from you yet.</p>
 
     <?php else: ?>
 
@@ -361,7 +370,9 @@ try {
 
                                     <button type="submit"
                                             class="borrower-submit-btn">
+
                                         Upload PDF
+
                                     </button>
 
                                 </form>

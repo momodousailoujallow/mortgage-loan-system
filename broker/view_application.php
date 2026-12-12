@@ -18,7 +18,7 @@ if (empty($_SESSION["csrf_token"])) {
     $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
 }
 
-// Validate the application ID from the URL
+// Validate the application ID
 $applicationId = filter_input(
     INPUT_GET,
     "id",
@@ -45,6 +45,7 @@ try {
     // Retrieve application and property information
     $sql = "SELECT
                 a.application_id,
+                a.application_type,
                 a.broker_id,
                 a.application_date,
                 a.application_status,
@@ -66,8 +67,9 @@ try {
             WHERE a.application_id = :application_id
             AND a.application_status <> 'Draft'";
 
-    // Supervisors can also review applications they oversee
+    // Supervisors can review applications they oversee
     if ($role === "supervisor") {
+
         $sql .= " AND (a.broker_id = :broker_id
                    OR a.supervisor_id = :supervisor_id)";
 
@@ -76,7 +78,9 @@ try {
             "broker_id" => $brokerId,
             "supervisor_id" => $brokerId
         ];
+
     } else {
+
         $sql .= " AND a.broker_id = :broker_id";
 
         $params = [
@@ -95,14 +99,19 @@ try {
         exit("Application not found or access denied.");
     }
 
-    // Retrieve all borrowers connected to this application
+    // Retrieve all borrowers participating in the application
     $sql = "SELECT
                 b.borrower_id,
                 b.first_name,
                 b.last_name,
                 b.email,
                 b.phone,
-                b.employment_status
+                b.employment_status,
+
+                CASE WHEN s.is_primary
+                    THEN 'Primary Borrower'
+                    ELSE 'Co-Borrower'
+                END AS borrower_role
 
             FROM mortgage_app.borrower AS b
 
@@ -115,13 +124,19 @@ try {
             WHERE a.application_id = :application_id
             AND a.application_status <> 'Draft'";
 
-    // Confirm staff access before retrieving borrower information
+    // Confirm staff access
     if ($role === "supervisor") {
+
         $sql .= " AND (a.broker_id = :broker_id
                    OR a.supervisor_id = :supervisor_id)";
+
     } else {
+
         $sql .= " AND a.broker_id = :broker_id";
     }
+
+    // Display the primary borrower first
+    $sql .= " ORDER BY s.is_primary DESC, b.borrower_id";
 
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
@@ -129,7 +144,9 @@ try {
     $borrowers = $stmt->fetchAll();
 
 } catch (PDOException $e) {
+
     error_log($e->getMessage());
+
     http_response_code(500);
     exit("Unable to retrieve application details.");
 }
@@ -137,9 +154,12 @@ try {
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
 
     <title>Application Details | SailouMortgage</title>
 
@@ -165,13 +185,22 @@ try {
 
     <?php endif; ?>
 
-    <!-- Application details -->
     <div class="broker-app-details">
 
         <!-- Application information -->
         <section class="broker-app-section">
 
             <h3>Application Information</h3>
+
+            <p>
+                <strong>Application Type:</strong>
+                <?= e($application["application_type"]) ?>
+            </p>
+
+            <p>
+                <strong>Total Borrowers:</strong>
+                <?= count($borrowers) ?>
+            </p>
 
             <p>
                 <strong>Application Date:</strong>
@@ -195,7 +224,6 @@ try {
                 <?= e($application["expected_closing_date"]) ?>
             </p>
 
-            <!-- Display actual closing date -->
             <?php if ($application["actual_closing_date"] !== null): ?>
 
                 <p>
@@ -234,12 +262,17 @@ try {
 
         </section>
 
-        <!-- Display borrower information -->
+        <!-- Display all participating borrowers -->
         <?php foreach ($borrowers as $borrower): ?>
 
             <section class="broker-app-section">
 
-                <h3>Borrower Information</h3>
+                <h3><?= e($borrower["borrower_role"]) ?></h3>
+
+                <p>
+                    <strong>Borrower ID:</strong>
+                    <?= (int)$borrower["borrower_id"] ?>
+                </p>
 
                 <p>
                     <strong>Full Name:</strong>
@@ -254,23 +287,22 @@ try {
 
                 <p>
                     <strong>Phone:</strong>
-                    <?= e($borrower["phone"]) ?>
+                    <?= e($borrower["phone"] ?: "Not provided") ?>
                 </p>
 
                 <p>
                     <strong>Employment Status:</strong>
-                    <?= e($borrower["employment_status"]) ?>
+                    <?= e($borrower["employment_status"] ?: "Not provided") ?>
                 </p>
 
             </section>
 
         <?php endforeach; ?>
 
-        <!-- Only the assigned broker can update the status -->
+        <!-- Only assigned staff can update the application status -->
         <?php if ((int)$application["broker_id"] === $brokerId): ?>
 
             <?php
-            // Allowed application status transitions
             $transitions = [
                 "Pending" => ["Under Review"],
                 "Submitted" => ["Under Review"],
@@ -278,6 +310,7 @@ try {
             ];
 
             $currentStatus = $application["application_status"];
+
             $availableStatuses = $transitions[$currentStatus] ?? [];
             ?>
 
@@ -300,10 +333,11 @@ try {
                             <?= e($borrower["first_name"]) ?>
                             <?= e($borrower["last_name"]) ?>
 
+                            (<?= e($borrower["borrower_role"]) ?>)
+
                             <br>
 
                         <?php endforeach; ?>
-
                     </p>
 
                     <p>
@@ -311,7 +345,6 @@ try {
                         <?= e($currentStatus) ?>
                     </p>
 
-                    <!-- Application status form -->
                     <form action="update_application_status.php"
                           method="post"
                           class="broker-form broker-app-status-form"
@@ -378,7 +411,7 @@ try {
 
     </div>
 
-    <!-- Only the assigned broker can close an approved application -->
+    <!-- Close an approved application -->
     <?php if (
         $application["application_status"] === "Approved" &&
         (int)$application["broker_id"] === $brokerId
@@ -389,9 +422,10 @@ try {
             <h3>Close Application</h3>
 
             <p>
-                All requested documents must be verified and a
-                loan quote must be selected before closing. 
-                And also an agreed loan quote must be confirmed by the staff member who created it.
+                All requested documents must be verified.
+                Every participating borrower must accept the same
+                loan quote, and authorized staff must confirm it
+                before closing the application.
                 Once closed, the application cannot be reopened.
             </p>
 
@@ -400,12 +434,10 @@ try {
                   class="broker-form broker-close-form"
                   onsubmit="return confirm('Are you sure you want to close this application?');">
 
-                <!-- Security token -->
                 <input type="hidden"
                        name="csrf_token"
                        value="<?= e($_SESSION["csrf_token"]) ?>">
 
-                <!-- Application ID -->
                 <input type="hidden"
                        name="application_id"
                        value="<?= (int)$applicationId ?>">

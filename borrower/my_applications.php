@@ -35,6 +35,8 @@ try {
                 a.application_date,
                 a.requested_loan_amount,
                 a.application_status,
+                a.application_type,
+                CASE WHEN s.is_primary THEN 1 ELSE 0 END AS is_primary,
                 p.street_address,
                 p.city,
                 p.state
@@ -117,6 +119,7 @@ try {
                     <th>Date</th>
                     <th>Property</th>
                     <th>Loan Amount</th>
+                    <th>Application Type</th>
                     <th>Status</th>
                     <th>Action</th>
                 </tr>
@@ -159,6 +162,8 @@ try {
                             <?php endif; ?>
                         </td>
 
+                        <td><?= e($application["application_type"]) ?></td>
+
                         <td><?= e($application["application_status"]) ?></td>
 
                         <td>
@@ -174,6 +179,16 @@ try {
                                     <a href="review_application.php?id=<?= (int)$application["application_id"] ?>">
                                         Review Draft
                                     </a>
+                                    <?php if (
+    $application["application_type"] === "Joint" &&
+    (int)$application["is_primary"] === 1
+): ?>
+
+    <a href="invite_coborrower.php?id=<?= (int)$application["application_id"] ?>">
+        Invite Co-Borrower
+    </a>
+
+<?php endif; ?>
 
                                 <?php else: ?>
 

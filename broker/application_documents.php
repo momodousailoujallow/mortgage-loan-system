@@ -41,6 +41,7 @@ function e($value) {
 }
 
 try {
+
     require __DIR__ . "/../includes/db.php";
 
     $isPost = $_SERVER["REQUEST_METHOD"] === "POST";
@@ -49,7 +50,7 @@ try {
         $pdo->beginTransaction();
     }
 
-    // Check that the staff member has access to this application
+    // Check staff access to the application
     $sql = "SELECT application_id,
                    broker_id,
                    supervisor_id,
@@ -90,7 +91,7 @@ try {
         exit("Application not found or access denied.");
     }
 
-    // Only the assigned broker can request documents
+    // Only assigned staff can request documents
     $canRequest =
         (int)$application["broker_id"] === $brokerId &&
         in_array(
@@ -99,7 +100,7 @@ try {
             true
         );
 
-    // Retrieve document types created by the administrator
+    // Retrieve available document types
     $stmt = $pdo->query(
         "SELECT document_type, description
          FROM mortgage_app.document
@@ -108,7 +109,35 @@ try {
 
     $documentTypes = $stmt->fetchAll();
 
-    // Process a new document request
+    // Retrieve borrowers participating in the application
+    $stmt = $pdo->prepare(
+        "SELECT b.borrower_id,
+                b.first_name,
+                b.last_name,
+                b.email,
+
+                CASE WHEN s.is_primary
+                    THEN 'Primary Borrower'
+                    ELSE 'Co-Borrower'
+                END AS borrower_role
+
+         FROM mortgage_app.borrower AS b
+
+         JOIN mortgage_app.submits AS s
+             ON b.borrower_id = s.borrower_id
+
+         WHERE s.application_id = :application_id
+
+         ORDER BY s.is_primary DESC, b.first_name"
+    );
+
+    $stmt->execute([
+        "application_id" => $applicationId
+    ]);
+
+    $applicationBorrowers = $stmt->fetchAll();
+
+    // Process a document request
     if ($isPost) {
 
         $token = $_POST["csrf_token"] ?? "";
@@ -123,7 +152,35 @@ try {
             exit("Access denied or invalid request.");
         }
 
+        // Retrieve the selected document type
         $documentType = $_POST["document_type"] ?? "";
+
+        // Retrieve the selected borrower
+        $documentBorrowerId = filter_input(
+            INPUT_POST,
+            "borrower_id",
+            FILTER_VALIDATE_INT
+        );
+
+        $selectedBorrower = null;
+
+        // Ensure the selected borrower belongs to the application
+        foreach ($applicationBorrowers as $borrower) {
+
+            if ((int)$borrower["borrower_id"] === $documentBorrowerId) {
+
+                $selectedBorrower = $borrower;
+                break;
+            }
+        }
+
+        if (!$selectedBorrower) {
+
+            $pdo->rollBack();
+
+            http_response_code(400);
+            exit("Select a valid borrower for this application.");
+        }
 
         $availableTypes = array_column(
             $documentTypes,
@@ -134,13 +191,14 @@ try {
             !is_string($documentType) ||
             !in_array($documentType, $availableTypes, true)
         ) {
+
             $error = "Select a valid document type.";
 
             $pdo->rollBack();
 
         } else {
 
-            // Generate the next document number for this application
+            // Generate the next document number
             $sql = "SELECT COALESCE(MAX(document_number), 0) + 1
 
                     FROM mortgage_app.applicationdocument
@@ -155,19 +213,22 @@ try {
 
             $documentNumber = $stmt->fetchColumn();
 
-            // Create the document request
+            // Request a document from the selected borrower
             $sql = "INSERT INTO mortgage_app.applicationdocument
                     (
                         application_id,
                         document_number,
                         document_type,
+                        borrower_id,
                         status
                     )
+
                     VALUES
                     (
                         :application_id,
                         :document_number,
                         :document_type,
+                        :borrower_id,
                         'Requested'
                     )";
 
@@ -176,40 +237,61 @@ try {
             $stmt->execute([
                 "application_id" => $applicationId,
                 "document_number" => $documentNumber,
-                "document_type" => $documentType
+                "document_type" => $documentType,
+                "borrower_id" => $documentBorrowerId
             ]);
 
+            // Save the document request
             $pdo->commit();
 
-require_once __DIR__ . "/../includes/notification_helpers.php";
+            // Notify only the selected borrower
+            $emailSent = false;
 
-// Notify the borrowers about the requested document
-$emailSent = notifyApplicationBorrowers(
-    $pdo,
-    $applicationId,
-    "Document Required",
+            try {
 
-    "Your mortgage broker has requested a document "
-    . "for application #" . $applicationId . ".\n\n"
+                require_once __DIR__ . "/../includes/mailer.php";
 
-    . "Please log in to your SailouMortgage account "
-    . "to view the requested document and upload it."
-);
+                $subject = "SailouMortgage - Document Required";
 
-// Store the success message
-$_SESSION["document_success"] =
-    "Document requested successfully!";
+                $message = "Hello "
+                    . $selectedBorrower["first_name"] . ",\n\n"
 
-if ($emailSent) {
+                    . "Your mortgage broker has requested the following "
+                    . "document for application #" . $applicationId . ":\n\n"
 
-    $_SESSION["document_success"] .=
-        " Email notification sent.";
+                    . $documentType . "\n\n"
 
-} else {
+                    . "Please log in to your SailouMortgage account "
+                    . "to upload the required document.\n\n"
 
-    $_SESSION["document_success"] .=
-        " One or more email notifications could not be sent.";
-}
+                    . "Best regards,\n"
+                    . "SailouMortgage";
+
+                $emailSent = sendMortgageEmail(
+                    $selectedBorrower["email"],
+                    $subject,
+                    $message
+                );
+
+            } catch (Throwable $emailError) {
+
+                error_log($emailError->getMessage());
+            }
+
+            // Store the success message
+            $_SESSION["document_success"] =
+                "Document requested successfully!";
+
+            if ($emailSent) {
+
+                $_SESSION["document_success"] .=
+                    " Email notification sent.";
+
+            } else {
+
+                $_SESSION["document_success"] .=
+                    " Email notification could not be sent.";
+            }
 
             header(
                 "Location: application_documents.php?id=" .
@@ -220,19 +302,24 @@ if ($emailSent) {
         }
     }
 
-    // Retrieve documents belonging to this application
-    $sql = "SELECT document_number,
-                   document_type,
-                   status,
-                   upload_date,
-                   notes,
-                   storage_key
+    // Retrieve documents and their owners
+    $sql = "SELECT d.document_number,
+                   d.document_type,
+                   d.status,
+                   d.upload_date,
+                   d.notes,
+                   d.storage_key,
+                   b.first_name,
+                   b.last_name
 
-            FROM mortgage_app.applicationdocument
+            FROM mortgage_app.applicationdocument AS d
 
-            WHERE application_id = :application_id
+            JOIN mortgage_app.borrower AS b
+                ON d.borrower_id = b.borrower_id
 
-            ORDER BY document_number";
+            WHERE d.application_id = :application_id
+
+            ORDER BY d.document_number";
 
     $stmt = $pdo->prepare($sql);
 
@@ -244,7 +331,7 @@ if ($emailSent) {
 
 } catch (PDOException $e) {
 
-    if ($pdo->inTransaction()) {
+    if (isset($pdo) && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
 
@@ -255,12 +342,14 @@ if ($emailSent) {
 }
 ?>
 
-
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
 
     <title>Application Documents | SailouMortgage</title>
 
@@ -300,16 +389,47 @@ if ($emailSent) {
 
             <h3>Request a Document</h3>
 
-            <p>Select a document required from the borrower.</p>
+            <p>Select a borrower and the required document.</p>
 
-            <form method="post" class="broker-form broker-document-form">
+            <form method="post"
+                  class="broker-form broker-document-form">
 
-                <!-- Security token -->
                 <input type="hidden"
                        name="csrf_token"
                        value="<?= e($_SESSION["csrf_token"]) ?>">
 
-                <label for="document_type">Document Type</label>
+                <!-- Select the borrower -->
+                <label for="borrower_id">
+                    Request Document From
+                </label>
+
+                <select id="borrower_id"
+                        name="borrower_id"
+                        required>
+
+                    <option value="">Select Borrower</option>
+
+                    <?php foreach ($applicationBorrowers as $borrower): ?>
+
+                        <option value="<?= (int)$borrower["borrower_id"] ?>">
+
+                            <?= e(
+                                $borrower["first_name"] . " " .
+                                $borrower["last_name"]
+                            ) ?>
+
+                            - <?= e($borrower["borrower_role"]) ?>
+
+                        </option>
+
+                    <?php endforeach; ?>
+
+                </select>
+
+                <!-- Select document type -->
+                <label for="document_type">
+                    Document Type
+                </label>
 
                 <select name="document_type"
                         id="document_type"
@@ -347,7 +467,6 @@ if ($emailSent) {
 
     <?php else: ?>
 
-        <!-- Display application documents -->
         <div class="broker-table-wrapper">
 
             <table class="broker-table broker-document-table">
@@ -355,6 +474,7 @@ if ($emailSent) {
                 <tr>
                     <th>Document Number</th>
                     <th>Document Type</th>
+                    <th>Borrower</th>
                     <th>Status</th>
                     <th>Upload Date</th>
                     <th>Notes</th>
@@ -369,12 +489,17 @@ if ($emailSent) {
 
                         <td><?= e($document["document_type"]) ?></td>
 
+                        <td>
+                            <?= e(
+                                $document["first_name"] . " " .
+                                $document["last_name"]
+                            ) ?>
+                        </td>
+
                         <td><?= e($document["status"]) ?></td>
 
                         <td>
-                            <?= e(
-                                $document["upload_date"] ?? "Not uploaded"
-                            ) ?>
+                            <?= e($document["upload_date"] ?? "Not uploaded") ?>
                         </td>
 
                         <td><?= e($document["notes"] ?? "") ?></td>
