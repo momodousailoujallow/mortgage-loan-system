@@ -34,7 +34,8 @@ $success = $_SESSION["invitation_success"] ?? "";
 unset($_SESSION["invitation_success"]);
 
 // Escape displayed information
-function e($value) {
+function e($value)
+{
     return htmlspecialchars(
         (string)($value ?? ""),
         ENT_QUOTES,
@@ -141,7 +142,6 @@ try {
                 $errors[] =
                     "Unable to invite this email address. "
                     . "Check that the borrower has a registered account.";
-
             } else {
 
                 $invitedBorrower = $borrowers[0];
@@ -222,7 +222,6 @@ try {
                 $errors[] =
                     "This borrower has already accepted, "
                     . "or an invitation was recently sent.";
-
             } else {
 
                 // Save the invitation
@@ -266,7 +265,6 @@ try {
                         $subject,
                         $message
                     );
-
                 } catch (Throwable $emailError) {
 
                     error_log($emailError->getMessage());
@@ -276,7 +274,6 @@ try {
 
                     $_SESSION["invitation_success"] =
                         "Invitation sent successfully!";
-
                 } else {
 
                     $_SESSION["invitation_success"] =
@@ -287,7 +284,7 @@ try {
 
                 header(
                     "Location: invite_coborrower.php?id="
-                    . $applicationId
+                        . $applicationId
                 );
 
                 exit;
@@ -327,7 +324,6 @@ try {
     ]);
 
     $invitations = $stmt->fetchAll();
-
 } catch (PDOException $e) {
 
     if (isset($pdo) && $pdo->inTransaction()) {
@@ -349,7 +345,7 @@ try {
     <meta charset="UTF-8">
 
     <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+        content="width=device-width, initial-scale=1.0">
 
     <title>Invite Co-Borrower | SailouMortgage</title>
 
@@ -359,133 +355,134 @@ try {
 
 <body class="borrower-table-page">
 
-<main class="borrower-table-card">
+    <main class="borrower-table-card">
 
-    <h2>
-        Invite Co-Borrower -
-        Application #<?= (int)$applicationId ?>
-    </h2>
+        <h2>
+            Invite Co-Borrower -
+            Application #<?= (int)$applicationId ?>
+        </h2>
 
-    <p>
-        Invite another registered borrower to participate
-        in your joint mortgage application.
-    </p>
-
-    <!-- Display errors -->
-    <?php foreach ($errors as $error): ?>
-
-        <p class="borrower-error">
-            <?= e($error) ?>
+        <p>
+            Invite another registered borrower to participate
+            in your joint mortgage application.
         </p>
 
-    <?php endforeach; ?>
+        <!-- Display errors -->
+        <?php foreach ($errors as $error): ?>
 
-    <!-- Display confirmation -->
-    <?php if ($success): ?>
+            <p class="borrower-error">
+                <?= e($error) ?>
+            </p>
 
-        <p class="borrower-success">
-            <?= e($success) ?>
-        </p>
+        <?php endforeach; ?>
 
-    <?php endif; ?>
+        <!-- Display confirmation -->
+        <?php if ($success): ?>
 
-    <!-- Invitation form -->
-    <form method="post" class="borrower-form">
+            <p class="borrower-success">
+                <?= e($success) ?>
+            </p>
 
-        <input type="hidden"
-               name="csrf_token"
-               value="<?= e($_SESSION["csrf_token"]) ?>">
+        <?php endif; ?>
 
-        <label for="email">
-            Co-Borrower Email Address
-        </label>
+        <!-- Invitation form -->
+        <form method="post" class="borrower-form">
 
-        <input type="email"
-               id="email"
-               name="email"
-               maxlength="150"
-               placeholder="Enter registered borrower email"
-               required>
+            <input type="hidden"
+                name="csrf_token"
+                value="<?= e($_SESSION["csrf_token"]) ?>">
 
-        <small>
-            The invited borrower must have a SailouMortgage account.
-        </small>
+            <label for="email">
+                Co-Borrower Email Address
+            </label>
 
-        <button type="submit" class="borrower-submit-btn">
-            Send Invitation
-        </button>
+            <input type="email"
+                id="email"
+                name="email"
+                maxlength="150"
+                placeholder="Enter registered borrower email"
+                required>
 
-    </form>
+            <small>
+                The invited borrower must have a SailouMortgage account.
+            </small>
 
-    <h3>Co-Borrower Invitations</h3>
+            <button type="submit" class="borrower-submit-btn">
+                Send Invitation
+            </button>
 
-    <?php if (empty($invitations)): ?>
+        </form>
 
-        <p>No invitations have been sent yet.</p>
+        <h3>Co-Borrower Invitations</h3>
 
-    <?php else: ?>
+        <?php if (empty($invitations)): ?>
 
-        <div class="borrower-table-wrapper">
+            <p>No invitations have been sent yet.</p>
 
-            <table class="borrower-table">
+        <?php else: ?>
 
-                <tr>
-                    <th>Borrower Name</th>
-                    <th>Email</th>
-                    <th>Invitation Status</th>
-                    <th>Invited At</th>
-                </tr>
+            <div class="borrower-table-wrapper">
 
-                <?php foreach ($invitations as $invitation): ?>
+                <table class="borrower-table">
 
                     <tr>
-
-                        <td>
-                            <?= e(
-                                $invitation["first_name"] . " " .
-                                $invitation["last_name"]
-                            ) ?>
-                        </td>
-
-                        <td>
-                            <?= e($invitation["email"]) ?>
-                        </td>
-
-                        <td>
-                            <?= e($invitation["invitation_status"]) ?>
-                        </td>
-
-                        <td>
-                            <?= e($invitation["invited_at"]) ?>
-                        </td>
-
+                        <th>Borrower Name</th>
+                        <th>Email</th>
+                        <th>Invitation Status</th>
+                        <th>Invited At</th>
                     </tr>
 
-                <?php endforeach; ?>
+                    <?php foreach ($invitations as $invitation): ?>
 
-            </table>
+                        <tr>
+
+                            <td>
+                                <?= e(
+                                    $invitation["first_name"] . " " .
+                                        $invitation["last_name"]
+                                ) ?>
+                            </td>
+
+                            <td>
+                                <?= e($invitation["email"]) ?>
+                            </td>
+
+                            <td>
+                                <?= e($invitation["invitation_status"]) ?>
+                            </td>
+
+                            <td>
+                                <?= e($invitation["invited_at"]) ?>
+                            </td>
+
+                        </tr>
+
+                    <?php endforeach; ?>
+
+                </table>
+
+            </div>
+
+        <?php endif; ?>
+
+        <div class="borrower-page-actions">
+
+            <a href="edit_application.php?id=<?= (int)$applicationId ?>">
+                Continue Application
+            </a>
+
+            <a href="my_applications.php">
+                My Applications
+            </a>
+
+            <a href="dashboard.php">
+                Back to Dashboard
+            </a>
 
         </div>
 
-    <?php endif; ?>
-
-    <div class="borrower-page-actions">
-
-        <a href="edit_application.php?id=<?= (int)$applicationId ?>">
-            Continue Application
-        </a>
-
-        <a href="my_applications.php">
-            My Applications
-        </a>
-
-        <a href="dashboard.php">
-            Back to Dashboard
-        </a>
-
-    </div>
-
-</main>
+    </main>
 
 </body>
+
 </html>

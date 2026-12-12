@@ -136,10 +136,8 @@ try {
 
             http_response_code(409);
 
-            exit(
-                "At least one co-borrower must accept "
-                . "your invitation before submission."
-            );
+            exit("At least one co-borrower must accept "
+                . "your invitation before submission.");
         }
 
         // Cancel outstanding invitations
@@ -329,7 +327,6 @@ try {
                 $message
             );
         }
-
     } catch (Throwable $emailError) {
 
         // Email failure must not cancel the application
@@ -343,7 +340,6 @@ try {
     // Redirect the borrower
     header("Location: my_applications.php");
     exit;
-
 } catch (PDOException $e) {
 
     // Cancel database changes if submission fails

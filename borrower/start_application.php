@@ -100,7 +100,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             header("Location: start_application.php");
             exit;
-
         } catch (Throwable $e) {
 
             // Undo both inserts if something fails
@@ -116,7 +115,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 }
 
 // Escape output
-function e($value) {
+function e($value)
+{
     return htmlspecialchars(
         (string)$value,
         ENT_QUOTES,
@@ -133,7 +133,7 @@ function e($value) {
     <meta charset="UTF-8">
 
     <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+        content="width=device-width, initial-scale=1.0">
 
     <title>Start Mortgage Application | SailouMortgage</title>
 
@@ -143,102 +143,103 @@ function e($value) {
 
 <body class="borrower-form-page">
 
-<main class="borrower-form-card">
+    <main class="borrower-form-card">
 
-    <h2>Start Mortgage Application</h2>
+        <h2>Start Mortgage Application</h2>
 
-    <p>
-        Start a new mortgage application.
-        You can save your progress before submitting.
-    </p>
-
-    <!-- Display errors -->
-    <?php foreach ($errors as $error): ?>
-
-        <p class="borrower-error">
-            <?= e($error) ?>
+        <p>
+            Start a new mortgage application.
+            You can save your progress before submitting.
         </p>
 
-    <?php endforeach; ?>
+        <!-- Display errors -->
+        <?php foreach ($errors as $error): ?>
 
-    <!-- Display confirmation -->
-    <?php if ($createdId !== null): ?>
+            <p class="borrower-error">
+                <?= e($error) ?>
+            </p>
 
-        <p class="borrower-success">
+        <?php endforeach; ?>
 
-            Draft Application #<?= (int)$createdId ?>
-            created successfully!
+        <!-- Display confirmation -->
+        <?php if ($createdId !== null): ?>
 
-        </p>
+            <p class="borrower-success">
 
+                Draft Application #<?= (int)$createdId ?>
+                created successfully!
+
+            </p>
+
+            <div class="borrower-page-actions">
+
+                <a href="edit_application.php?id=<?= (int)$createdId ?>">
+                    Continue Your Application
+                </a>
+
+            </div>
+
+        <?php endif; ?>
+
+        <!-- Application creation form -->
+        <form method="post" class="borrower-form">
+
+            <!-- Security token -->
+            <input type="hidden"
+                name="csrf_token"
+                value="<?= e($_SESSION["csrf_token"]) ?>">
+
+            <!-- Select application type -->
+            <label for="application_type">
+                Application Type
+            </label>
+
+            <select id="application_type"
+                name="application_type"
+                required>
+
+                <option value="Individual"
+                    <?= $applicationType === "Individual" ? "selected" : "" ?>>
+
+                    Individual Application
+
+                </option>
+
+                <option value="Joint"
+                    <?= $applicationType === "Joint" ? "selected" : "" ?>>
+
+                    Joint Application
+
+                </option>
+
+            </select>
+
+            <small>
+                Select Individual if you are applying alone,
+                or Joint if you intend to apply with another borrower.
+            </small>
+
+            <button type="submit" class="borrower-submit-btn">
+                Start New Application
+            </button>
+
+        </form>
+
+        <!-- Page navigation -->
         <div class="borrower-page-actions">
 
-            <a href="edit_application.php?id=<?= (int)$createdId ?>">
-                Continue Your Application
+            <a href="my_applications.php">
+                My Applications
+            </a>
+
+            <a href="dashboard.php">
+                Back to Dashboard
             </a>
 
         </div>
 
-    <?php endif; ?>
-
-    <!-- Application creation form -->
-    <form method="post" class="borrower-form">
-
-        <!-- Security token -->
-        <input type="hidden"
-               name="csrf_token"
-               value="<?= e($_SESSION["csrf_token"]) ?>">
-
-        <!-- Select application type -->
-        <label for="application_type">
-            Application Type
-        </label>
-
-        <select id="application_type"
-                name="application_type"
-                required>
-
-            <option value="Individual"
-                <?= $applicationType === "Individual" ? "selected" : "" ?>>
-
-                Individual Application
-
-            </option>
-
-            <option value="Joint"
-                <?= $applicationType === "Joint" ? "selected" : "" ?>>
-
-                Joint Application
-
-            </option>
-
-        </select>
-
-        <small>
-            Select Individual if you are applying alone,
-            or Joint if you intend to apply with another borrower.
-        </small>
-
-        <button type="submit" class="borrower-submit-btn">
-            Start New Application
-        </button>
-
-    </form>
-
-    <!-- Page navigation -->
-    <div class="borrower-page-actions">
-
-        <a href="my_applications.php">
-            My Applications
-        </a>
-
-        <a href="dashboard.php">
-            Back to Dashboard
-        </a>
-
-    </div>
-
-</main>
+    </main>
 
 </body>
+
 </html>

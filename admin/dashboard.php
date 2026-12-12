@@ -42,13 +42,13 @@ try {
 
     $stmt = $pdo->query($sql);
     $stats = $stmt->fetch();
-
 } catch (PDOException $e) {
     error_log($e->getMessage());
 }
 
 // Safely display information
-function e($value) {
+function e($value)
+{
     return htmlspecialchars(
         (string)$value,
         ENT_QUOTES,
@@ -59,11 +59,12 @@ function e($value) {
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
 
     <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+        content="width=device-width, initial-scale=1.0">
 
     <title>Admin Dashboard | SailouMortgage</title>
 
@@ -72,140 +73,141 @@ function e($value) {
 
 <body class="admin-dashboard">
 
-<!-- Dashboard sidebar -->
-<aside class="admin-dashboard-sidebar">
+    <!-- Dashboard sidebar -->
+    <aside class="admin-dashboard-sidebar">
 
-    <h2>SailouMortgage</h2>
+        <h2>SailouMortgage</h2>
 
-    <p>Administrator Portal</p>
+        <p>Administrator Portal</p>
 
-    <nav class="admin-dashboard-nav">
+        <nav class="admin-dashboard-nav">
 
-        <a href="dashboard.php">Dashboard</a>
-        
-        <a href="../my_profile.php">My Profile</a>
+            <a href="dashboard.php">Dashboard</a>
 
-        <a href="view_staff.php">Staff Management</a>
+            <a href="../my_profile.php">My Profile</a>
 
-        <a href="view_borrowers.php">Borrowers</a>
+            <a href="view_staff.php">Staff Management</a>
 
-        <a href="view_properties.php">Properties</a>
+            <a href="view_borrowers.php">Borrowers</a>
 
-        <a href="view_loan_products.php">Loan Products</a>
+            <a href="view_properties.php">Properties</a>
 
-        <a href="view_document_types.php">Document Types</a>
+            <a href="view_loan_products.php">Loan Products</a>
 
-    </nav>
+            <a href="view_document_types.php">Document Types</a>
 
-    <!-- Secure logout -->
-    <form action="../logout.php" method="post">
+        </nav>
 
-        <input type="hidden"
-               name="csrf_token"
-               value="<?= e($_SESSION["csrf_token"]) ?>">
+        <!-- Secure logout -->
+        <form action="../logout.php" method="post">
 
-        <button type="submit" class="admin-logout-btn">
-            Logout
-        </button>
+            <input type="hidden"
+                name="csrf_token"
+                value="<?= e($_SESSION["csrf_token"]) ?>">
 
-    </form>
+            <button type="submit" class="admin-logout-btn">
+                Logout
+            </button>
 
-</aside>
+        </form>
 
-<!-- Main dashboard content -->
-<main class="admin-dashboard-main">
+    </aside>
 
-    <h1>Administrator Dashboard</h1>
+    <!-- Main dashboard content -->
+    <main class="admin-dashboard-main">
 
-    <p>Welcome back, <?= e($firstName) ?>!</p>
+        <h1>Administrator Dashboard</h1>
 
-    <h2>Management Overview</h2>
+        <p>Welcome back, <?= e($firstName) ?>!</p>
 
-    <div class="admin-dashboard-grid">
+        <h2>Management Overview</h2>
 
-        <!-- Staff management -->
-        <section class="admin-dashboard-card">
+        <div class="admin-dashboard-grid">
 
-            <h3>Total Staff</h3>
+            <!-- Staff management -->
+            <section class="admin-dashboard-card">
 
-            <div class="admin-dashboard-count">
-                <?= e($stats["total_staff"] ?? "—") ?>
-            </div>
+                <h3>Total Staff</h3>
 
-            <div class="admin-dashboard-actions">
-                <a href="view_staff.php">View Staff</a>
-                <a href="create_broker.php">Create Account</a>
-                <a href="assign_supervisor.php">Assign Supervisor</a>
-            </div>
+                <div class="admin-dashboard-count">
+                    <?= e($stats["total_staff"] ?? "—") ?>
+                </div>
 
-        </section>
+                <div class="admin-dashboard-actions">
+                    <a href="view_staff.php">View Staff</a>
+                    <a href="create_broker.php">Create Account</a>
+                    <a href="assign_supervisor.php">Assign Supervisor</a>
+                </div>
 
-        <!-- Borrower management -->
-        <section class="admin-dashboard-card">
+            </section>
 
-            <h3>Total Borrowers</h3>
+            <!-- Borrower management -->
+            <section class="admin-dashboard-card">
 
-            <div class="admin-dashboard-count">
-                <?= e($stats["total_borrowers"] ?? "—") ?>
-            </div>
+                <h3>Total Borrowers</h3>
 
-            <div class="admin-dashboard-actions">
-                <a href="view_borrowers.php">View Borrowers</a>
-            </div>
+                <div class="admin-dashboard-count">
+                    <?= e($stats["total_borrowers"] ?? "—") ?>
+                </div>
 
-        </section>
+                <div class="admin-dashboard-actions">
+                    <a href="view_borrowers.php">View Borrowers</a>
+                </div>
 
-        <!-- Property management -->
-        <section class="admin-dashboard-card">
+            </section>
 
-            <h3>Total Properties</h3>
+            <!-- Property management -->
+            <section class="admin-dashboard-card">
 
-            <div class="admin-dashboard-count">
-                <?= e($stats["total_properties"] ?? "—") ?>
-            </div>
+                <h3>Total Properties</h3>
 
-            <div class="admin-dashboard-actions">
-                <a href="view_properties.php">View Properties</a>
-                <a href="add_property.php">Add Property</a>
-            </div>
+                <div class="admin-dashboard-count">
+                    <?= e($stats["total_properties"] ?? "—") ?>
+                </div>
 
-        </section>
+                <div class="admin-dashboard-actions">
+                    <a href="view_properties.php">View Properties</a>
+                    <a href="add_property.php">Add Property</a>
+                </div>
 
-        <!-- Loan product management -->
-        <section class="admin-dashboard-card">
+            </section>
 
-            <h3>Loan Products</h3>
+            <!-- Loan product management -->
+            <section class="admin-dashboard-card">
 
-            <div class="admin-dashboard-count">
-                <?= e($stats["total_products"] ?? "—") ?>
-            </div>
+                <h3>Loan Products</h3>
 
-            <div class="admin-dashboard-actions">
-                <a href="view_loan_products.php">View Products</a>
-                <a href="add_loan_product.php">Add Product</a>
-            </div>
+                <div class="admin-dashboard-count">
+                    <?= e($stats["total_products"] ?? "—") ?>
+                </div>
 
-        </section>
+                <div class="admin-dashboard-actions">
+                    <a href="view_loan_products.php">View Products</a>
+                    <a href="add_loan_product.php">Add Product</a>
+                </div>
 
-        <!-- Document management -->
-        <section class="admin-dashboard-card">
+            </section>
 
-            <h3>Document Types</h3>
+            <!-- Document management -->
+            <section class="admin-dashboard-card">
 
-            <div class="admin-dashboard-count">
-                <?= e($stats["total_documents"] ?? "—") ?>
-            </div>
+                <h3>Document Types</h3>
 
-            <div class="admin-dashboard-actions">
-                <a href="view_document_types.php">View Types</a>
-                <a href="add_document_type.php">Add Type</a>
-            </div>
+                <div class="admin-dashboard-count">
+                    <?= e($stats["total_documents"] ?? "—") ?>
+                </div>
 
-        </section>
+                <div class="admin-dashboard-actions">
+                    <a href="view_document_types.php">View Types</a>
+                    <a href="add_document_type.php">Add Type</a>
+                </div>
 
-    </div>
+            </section>
 
-</main>
+        </div>
+
+    </main>
 
 </body>
+
 </html>

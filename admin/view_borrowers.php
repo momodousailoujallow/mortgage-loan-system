@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -30,14 +29,14 @@ try {
 
     // Store borrowers in an array
     $borrowers = $stmt->fetchAll();
-
 } catch (PDOException $e) {
     error_log($e->getMessage());
     $error = "Unable to retrieve borrowers.";
 }
 
 // Escape information before displaying it
-function e($value) {
+function e($value)
+{
     return htmlspecialchars(
         (string)($value ?? ""),
         ENT_QUOTES,
@@ -49,6 +48,7 @@ function e($value) {
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -59,75 +59,76 @@ function e($value) {
 
 <body class="admin-table-page">
 
-<main class="admin-table-card">
+    <main class="admin-table-card">
 
-    <h2>Borrower Management</h2>
+        <h2>Borrower Management</h2>
 
-    <p>View borrowers registered in SailouMortgage.</p>
+        <p>View borrowers registered in SailouMortgage.</p>
 
-    <!-- Display errors -->
-    <?php if ($error): ?>
+        <!-- Display errors -->
+        <?php if ($error): ?>
 
-        <p class="admin-error"><?= e($error) ?></p>
+            <p class="admin-error"><?= e($error) ?></p>
 
-    <?php elseif (empty($borrowers)): ?>
+        <?php elseif (empty($borrowers)): ?>
 
-        <p>No borrowers have registered yet.</p>
+            <p>No borrowers have registered yet.</p>
 
-    <?php else: ?>
+        <?php else: ?>
 
-        <p>
-            Showing <?= count($borrowers) ?> borrower(s)
-            (maximum 100).
-        </p>
+            <p>
+                Showing <?= count($borrowers) ?> borrower(s)
+                (maximum 100).
+            </p>
 
-        <!-- Display registered borrowers -->
-        <div class="admin-table-wrapper">
+            <!-- Display registered borrowers -->
+            <div class="admin-table-wrapper">
 
-            <table class="admin-table admin-borrower-table">
-
-                <tr>
-                    <th>Borrower ID</th>
-                    <th>Full Name</th>
-                    <th>Email Address</th>
-                    <th>Phone Number</th>
-                </tr>
-
-                <?php foreach ($borrowers as $borrower): ?>
+                <table class="admin-table admin-borrower-table">
 
                     <tr>
-                        <td><?= (int)$borrower["borrower_id"] ?></td>
-
-                        <td>
-                            <?= e(
-                                $borrower["first_name"] . " " .
-                                $borrower["last_name"]
-                            ) ?>
-                        </td>
-
-                        <td><?= e($borrower["email"]) ?></td>
-
-                        <td>
-                            <?= e($borrower["phone"] ?: "Not provided") ?>
-                        </td>
+                        <th>Borrower ID</th>
+                        <th>Full Name</th>
+                        <th>Email Address</th>
+                        <th>Phone Number</th>
                     </tr>
 
-                <?php endforeach; ?>
+                    <?php foreach ($borrowers as $borrower): ?>
 
-            </table>
+                        <tr>
+                            <td><?= (int)$borrower["borrower_id"] ?></td>
+
+                            <td>
+                                <?= e(
+                                    $borrower["first_name"] . " " .
+                                        $borrower["last_name"]
+                                ) ?>
+                            </td>
+
+                            <td><?= e($borrower["email"]) ?></td>
+
+                            <td>
+                                <?= e($borrower["phone"] ?: "Not provided") ?>
+                            </td>
+                        </tr>
+
+                    <?php endforeach; ?>
+
+                </table>
+
+            </div>
+
+        <?php endif; ?>
+
+        <!-- Page navigation -->
+        <div class="admin-table-actions">
+
+            <a href="dashboard.php">Back to Dashboard</a>
 
         </div>
 
-    <?php endif; ?>
-
-    <!-- Page navigation -->
-    <div class="admin-table-actions">
-
-        <a href="dashboard.php">Back to Dashboard</a>
-
-    </div>
-
-</main>
+    </main>
 
 </body>
+
 </html>

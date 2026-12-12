@@ -15,26 +15,26 @@ if ($userRole === "supervisor") {
     $queries = [
 
         "Supervised Brokers" =>
-            "SELECT COUNT(*)
+        "SELECT COUNT(*)
              FROM mortgage_app.broker
              WHERE supervisor_id = :id
              AND role = 'broker'",
 
         "Total Supervised Applications" =>
-            "SELECT COUNT(*)
+        "SELECT COUNT(*)
              FROM mortgage_app.loanapplication
              WHERE supervisor_id = :id
              AND application_status <> 'Draft'",
 
         "Active Applications" =>
-            "SELECT COUNT(*)
+        "SELECT COUNT(*)
              FROM mortgage_app.loanapplication
              WHERE supervisor_id = :id
              AND application_status IN
              ('Submitted', 'Pending', 'Under Review', 'Approved')",
 
         "Outstanding Team Tasks" =>
-            "SELECT COUNT(*)
+        "SELECT COUNT(*)
              FROM mortgage_app.task AS t
              JOIN mortgage_app.loanapplication AS a
                  ON t.application_id = a.application_id
@@ -45,32 +45,31 @@ if ($userRole === "supervisor") {
              AND b.role = 'broker'
              AND t.task_status IN ('Not Started', 'In Progress')"
     ];
-
 } elseif ($userRole === "broker") {
 
     $queries = [
 
         "Assigned Applications" =>
-            "SELECT COUNT(*)
+        "SELECT COUNT(*)
              FROM mortgage_app.loanapplication
              WHERE broker_id = :id
              AND application_status <> 'Draft'",
 
         "Active Applications" =>
-            "SELECT COUNT(*)
+        "SELECT COUNT(*)
              FROM mortgage_app.loanapplication
              WHERE broker_id = :id
              AND application_status IN
              ('Submitted', 'Pending', 'Under Review', 'Approved')",
 
         "Outstanding Tasks" =>
-            "SELECT COUNT(*)
+        "SELECT COUNT(*)
              FROM mortgage_app.task
              WHERE assigned_broker_id = :id
              AND task_status IN ('Not Started', 'In Progress')",
 
         "Documents to Review" =>
-            "SELECT COUNT(*)
+        "SELECT COUNT(*)
              FROM mortgage_app.applicationdocument AS d
              JOIN mortgage_app.loanapplication AS a
                  ON d.application_id = a.application_id
@@ -79,18 +78,17 @@ if ($userRole === "supervisor") {
              AND a.application_status IN
              ('Submitted', 'Pending', 'Under Review')"
     ];
-
 } elseif ($userRole === "borrower") {
 
     $queries = [
 
         "Total Applications" =>
-            "SELECT COUNT(DISTINCT application_id)
+        "SELECT COUNT(DISTINCT application_id)
              FROM mortgage_app.submits
              WHERE borrower_id = :id",
 
         "Draft Applications" =>
-            "SELECT COUNT(*)
+        "SELECT COUNT(*)
              FROM mortgage_app.loanapplication AS a
              JOIN mortgage_app.submits AS s
                  ON a.application_id = s.application_id
@@ -98,7 +96,7 @@ if ($userRole === "supervisor") {
              AND a.application_status = 'Draft'",
 
         "Active Applications" =>
-            "SELECT COUNT(*)
+        "SELECT COUNT(*)
              FROM mortgage_app.loanapplication AS a
              JOIN mortgage_app.submits AS s
                  ON a.application_id = s.application_id
@@ -107,7 +105,7 @@ if ($userRole === "supervisor") {
              ('Submitted', 'Pending', 'Under Review', 'Approved')",
 
         "Documents to Upload" =>
-            "SELECT COUNT(*)
+        "SELECT COUNT(*)
              FROM mortgage_app.applicationdocument AS d
              JOIN mortgage_app.submits AS s
                  ON d.application_id = s.application_id
@@ -135,12 +133,10 @@ try {
 
         $dashboardStats[$label] = (int)$stmt->fetchColumn();
     }
-
 } catch (Throwable $e) {
 
     error_log($e->getMessage());
 
     $dashboardStats = [];
     $statsError = "Unable to retrieve dashboard statistics.";
-
 }

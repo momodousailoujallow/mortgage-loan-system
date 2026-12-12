@@ -2,8 +2,10 @@
 session_start();
 
 // Allow administrators only
-if (!isset($_SESSION["user_id"]) ||
-    ($_SESSION["role"] ?? "") !== "admin") {
+if (
+    !isset($_SESSION["user_id"]) ||
+    ($_SESSION["role"] ?? "") !== "admin"
+) {
     header("Location: ../login.php?role=broker");
     exit;
 }
@@ -21,7 +23,8 @@ if (empty($_SESSION["csrf_token"])) {
 
 $errors = [];
 
-function e($value) {
+function e($value)
+{
     return htmlspecialchars((string)($value ?? ""), ENT_QUOTES, "UTF-8");
 }
 
@@ -47,8 +50,10 @@ try {
         // Validate the security token
         $token = $_POST["csrf_token"] ?? "";
 
-        if (!is_string($token) ||
-            !hash_equals($_SESSION["csrf_token"], $token)) {
+        if (
+            !is_string($token) ||
+            !hash_equals($_SESSION["csrf_token"], $token)
+        ) {
             http_response_code(403);
             exit("Invalid form submission.");
         }
@@ -59,8 +64,10 @@ try {
         $staff["hire_date"] = $hireDate;
         $date = DateTime::createFromFormat("!Y-m-d", $hireDate);
 
-        if (!$date || $date->format("Y-m-d") !== $hireDate ||
-            $date > new DateTime("today")) {
+        if (
+            !$date || $date->format("Y-m-d") !== $hireDate ||
+            $date > new DateTime("today")
+        ) {
             $errors[] = "Enter a valid hire date.";
         }
 
@@ -96,43 +103,46 @@ try {
 ?>
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit Staff | SailouMortgage</title>
     <link rel="stylesheet" href="../assets/css/style.css">
 </head>
+
 <body class="admin-form-page">
-<main class="admin-form-card">
-    <h1>Edit Staff Information</h1>
-    <p>Update the staff employment information.</p>
+    <main class="admin-form-card">
+        <h1>Edit Staff Information</h1>
+        <p>Update the staff employment information.</p>
 
-    <?php foreach ($errors as $error): ?>
-        <p class="admin-error"><?= e($error) ?></p>
-    <?php endforeach; ?>
+        <?php foreach ($errors as $error): ?>
+            <p class="admin-error"><?= e($error) ?></p>
+        <?php endforeach; ?>
 
-    <form method="post" class="admin-form admin-edit-staff-form">
-        <input type="hidden" name="csrf_token" value="<?= e($_SESSION["csrf_token"]) ?>">
+        <form method="post" class="admin-form admin-edit-staff-form">
+            <input type="hidden" name="csrf_token" value="<?= e($_SESSION["csrf_token"]) ?>">
 
-        <label for="staff_name">Full Name</label>
-        <input type="text" id="staff_name"
-               value="<?= e($staff["first_name"] . " " . $staff["last_name"]) ?>" readonly>
+            <label for="staff_name">Full Name</label>
+            <input type="text" id="staff_name"
+                value="<?= e($staff["first_name"] . " " . $staff["last_name"]) ?>" readonly>
 
-        <label for="staff_email">Email Address</label>
-        <input type="email" id="staff_email" value="<?= e($staff["email"]) ?>" readonly>
+            <label for="staff_email">Email Address</label>
+            <input type="email" id="staff_email" value="<?= e($staff["email"]) ?>" readonly>
 
-        <label for="staff_role">Staff Role</label>
-        <input type="text" id="staff_role" value="<?= e(ucfirst($staff["role"])) ?>" readonly>
+            <label for="staff_role">Staff Role</label>
+            <input type="text" id="staff_role" value="<?= e(ucfirst($staff["role"])) ?>" readonly>
 
-        <label for="hire_date">Hire Date</label>
-        <input type="date" id="hire_date" name="hire_date"
-               max="<?= date("Y-m-d") ?>"
-               value="<?= e($staff["hire_date"]) ?>" required>
+            <label for="hire_date">Hire Date</label>
+            <input type="date" id="hire_date" name="hire_date"
+                max="<?= date("Y-m-d") ?>"
+                value="<?= e($staff["hire_date"]) ?>" required>
 
-        <button type="submit" class="admin-submit-btn">Save Changes</button>
-    </form>
+            <button type="submit" class="admin-submit-btn">Save Changes</button>
+        </form>
 
-    <a href="view_staff.php" class="admin-back-btn">Back to Staff Management</a>
-</main>
+        <a href="view_staff.php" class="admin-back-btn">Back to Staff Management</a>
+    </main>
 </body>
+
 </html>

@@ -29,7 +29,8 @@ if (empty($_SESSION["csrf_token"])) {
 }
 
 // Safely display information
-function e($value) {
+function e($value)
+{
     return htmlspecialchars(
         (string)($value ?? ""),
         ENT_QUOTES,
@@ -225,7 +226,7 @@ try {
 
         header(
             "Location: application_products.php?id=" .
-            $applicationId
+                $applicationId
         );
 
         exit;
@@ -273,7 +274,6 @@ try {
     ]);
 
     $quotes = $stmt->fetchAll();
-
 } catch (PDOException $e) {
 
     if (isset($pdo) && $pdo->inTransaction()) {
@@ -289,11 +289,12 @@ try {
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
 
     <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+        content="width=device-width, initial-scale=1.0">
 
     <title>My Loan Quotes | SailouMortgage</title>
 
@@ -302,121 +303,124 @@ try {
 
 <body class="borrower-table-page">
 
-<main class="borrower-table-card">
+    <main class="borrower-table-card">
 
-    <h2>Loan Quotes for Application #<?= (int)$applicationId ?></h2>
+        <h2>Loan Quotes for Application #<?= (int)$applicationId ?></h2>
 
-    <p>Review, accept or reject available mortgage loan quotes.</p>
+        <p>Review, accept or reject available mortgage loan quotes.</p>
 
-    <p>
-        <strong>Requested Loan Amount:</strong>
+        <p>
+            <strong>Requested Loan Amount:</strong>
 
-        $<?= number_format(
-            (float)$application["requested_loan_amount"], 2
-        ) ?>
-    </p>
-
-    <p>
-        <strong>Application Status:</strong>
-
-        <?= e($application["application_status"]) ?>
-    </p>
-
-    <!-- Display success message -->
-    <?php if (isset($_SESSION["quote_response_success"])): ?>
-
-        <p class="borrower-success">
-            <?= e($_SESSION["quote_response_success"]) ?>
+            $<?= number_format(
+                    (float)$application["requested_loan_amount"],
+                    2
+                ) ?>
         </p>
 
-        <?php unset($_SESSION["quote_response_success"]); ?>
+        <p>
+            <strong>Application Status:</strong>
 
-    <?php endif; ?>
-
-    <?php if ($finalized): ?>
-
-        <p class="borrower-success">
-            Staff have confirmed the agreed loan quote.
+            <?= e($application["application_status"]) ?>
         </p>
 
-    <?php endif; ?>
+        <!-- Display success message -->
+        <?php if (isset($_SESSION["quote_response_success"])): ?>
 
-    <?php if (empty($quotes)): ?>
+            <p class="borrower-success">
+                <?= e($_SESSION["quote_response_success"]) ?>
+            </p>
 
-        <p>No loan quotes have been added yet.</p>
+            <?php unset($_SESSION["quote_response_success"]); ?>
 
-    <?php else: ?>
+        <?php endif; ?>
 
-        <div class="borrower-table-wrapper">
+        <?php if ($finalized): ?>
 
-            <table class="borrower-table borrower-quote-table">
+            <p class="borrower-success">
+                Staff have confirmed the agreed loan quote.
+            </p>
 
-                <tr>
-                    <th>Product</th>
-                    <th>Product Type</th>
-                    <th>Term</th>
-                    <th>Interest Rate</th>
-                    <th>Loan Amount</th>
-                    <th>Quote Date</th>
-                    <th>My Response</th>
-                    <th>Staff Confirmation</th>
-                    <th>Actions</th>
-                </tr>
+        <?php endif; ?>
 
-                <?php foreach ($quotes as $quote): ?>
+        <?php if (empty($quotes)): ?>
+
+            <p>No loan quotes have been added yet.</p>
+
+        <?php else: ?>
+
+            <div class="borrower-table-wrapper">
+
+                <table class="borrower-table borrower-quote-table">
 
                     <tr>
+                        <th>Product</th>
+                        <th>Product Type</th>
+                        <th>Term</th>
+                        <th>Interest Rate</th>
+                        <th>Loan Amount</th>
+                        <th>Quote Date</th>
+                        <th>My Response</th>
+                        <th>Staff Confirmation</th>
+                        <th>Actions</th>
+                    </tr>
 
-                        <td><?= e($quote["product_name"]) ?></td>
+                    <?php foreach ($quotes as $quote): ?>
 
-                        <td><?= e($quote["product_type"]) ?></td>
+                        <tr>
 
-                        <td>
-                            <?= (int)$quote["term_years"] ?> Years
-                        </td>
+                            <td><?= e($quote["product_name"]) ?></td>
 
-                        <td>
-                            <?= number_format(
-                                (float)$quote["quoted_interest_rate"], 2
-                            ) ?>%
-                        </td>
+                            <td><?= e($quote["product_type"]) ?></td>
 
-                        <td>
-                            $<?= number_format(
-                                (float)$quote["quoted_loan_amount"], 2
-                            ) ?>
-                        </td>
+                            <td>
+                                <?= (int)$quote["term_years"] ?> Years
+                            </td>
 
-                        <td><?= e($quote["quoted_date"]) ?></td>
+                            <td>
+                                <?= number_format(
+                                    (float)$quote["quoted_interest_rate"],
+                                    2
+                                ) ?>%
+                            </td>
 
-                        <td>
-                            <span class="quote-<?= strtolower($quote["response"]) ?>">
-                                <?= e($quote["response"]) ?>
-                            </span>
-                        </td>
+                            <td>
+                                $<?= number_format(
+                                        (float)$quote["quoted_loan_amount"],
+                                        2
+                                    ) ?>
+                            </td>
 
-                        <td>
-                            <?= e($quote["confirmation"]) ?>
-                        </td>
+                            <td><?= e($quote["quoted_date"]) ?></td>
 
-                        <td>
+                            <td>
+                                <span class="quote-<?= strtolower($quote["response"]) ?>">
+                                    <?= e($quote["response"]) ?>
+                                </span>
+                            </td>
 
-                            <?php if ($canRespond): ?>
+                            <td>
+                                <?= e($quote["confirmation"]) ?>
+                            </td>
 
-                                <form method="post"
-                                      class="borrower-quote-actions">
+                            <td>
 
-                                    <input type="hidden"
-                                           name="csrf_token"
-                                           value="<?= e($_SESSION["csrf_token"]) ?>">
+                                <?php if ($canRespond): ?>
 
-                                    <input type="hidden"
-                                           name="product_id"
-                                           value="<?= (int)$quote["product_id"] ?>">
+                                    <form method="post"
+                                        class="borrower-quote-actions">
 
-                                    <?php if ($quote["response"] !== "Accepted"): ?>
+                                        <input type="hidden"
+                                            name="csrf_token"
+                                            value="<?= e($_SESSION["csrf_token"]) ?>">
 
-                                        <button type="submit"
+                                        <input type="hidden"
+                                            name="product_id"
+                                            value="<?= (int)$quote["product_id"] ?>">
+
+                                        <?php if ($quote["response"] !== "Accepted"): ?>
+
+                                            <button type="submit"
                                                 name="response"
                                                 value="Accepted"
                                                 class="borrower-accept-btn"
@@ -424,63 +428,64 @@ try {
                                                     'Accept this quote? This replaces any previous acceptance.'
                                                 );">
 
-                                            Accept
+                                                Accept
 
-                                        </button>
+                                            </button>
 
-                                    <?php endif; ?>
+                                        <?php endif; ?>
 
-                                    <?php if ($quote["response"] !== "Rejected"): ?>
+                                        <?php if ($quote["response"] !== "Rejected"): ?>
 
-                                        <button type="submit"
+                                            <button type="submit"
                                                 name="response"
                                                 value="Rejected"
                                                 class="borrower-reject-btn">
 
-                                            Reject
+                                                Reject
 
-                                        </button>
+                                            </button>
 
-                                    <?php endif; ?>
+                                        <?php endif; ?>
 
-                                </form>
+                                    </form>
 
-                            <?php else: ?>
+                                <?php else: ?>
 
-                                No further action
+                                    No further action
 
-                            <?php endif; ?>
+                                <?php endif; ?>
 
-                        </td>
+                            </td>
 
-                    </tr>
+                        </tr>
 
-                <?php endforeach; ?>
+                    <?php endforeach; ?>
 
-            </table>
+                </table>
+
+            </div>
+
+        <?php endif; ?>
+
+        <p>
+            Accepting a loan quote records your preferred offer.
+            It does not mean your mortgage has been approved.
+        </p>
+
+        <div class="borrower-page-actions">
+
+            <a href="my_applications.php">
+                Back to My Applications
+            </a>
+
+            <a href="dashboard.php">
+                Back to Dashboard
+            </a>
 
         </div>
 
-    <?php endif; ?>
-
-    <p>
-        Accepting a loan quote records your preferred offer.
-        It does not mean your mortgage has been approved.
-    </p>
-
-    <div class="borrower-page-actions">
-
-        <a href="my_applications.php">
-            Back to My Applications
-        </a>
-
-        <a href="dashboard.php">
-            Back to Dashboard
-        </a>
-
-    </div>
-
-</main>
+    </main>
 
 </body>
+
 </html>

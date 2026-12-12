@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -27,14 +26,14 @@ try {
 
     // Store the results in an array
     $documents = $stmt->fetchAll();
-
 } catch (PDOException $e) {
     error_log($e->getMessage());
     $error = "Unable to retrieve document types.";
 }
 
 // Escape values before displaying them
-function e($value) {
+function e($value)
+{
     return htmlspecialchars(
         (string)($value ?? ""),
         ENT_QUOTES,
@@ -44,6 +43,7 @@ function e($value) {
 ?>
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -55,71 +55,72 @@ function e($value) {
 
 <body class="admin-table-page">
 
-<main class="admin-table-card">
+    <main class="admin-table-card">
 
-    <h2>Manage Document Types</h2>
+        <h2>Manage Document Types</h2>
 
-    <p>View document types required for mortgage applications.</p>
+        <p>View document types required for mortgage applications.</p>
 
-    <!-- Display errors -->
-    <?php if ($error): ?>
+        <!-- Display errors -->
+        <?php if ($error): ?>
 
-        <p class="admin-error"><?= e($error) ?></p>
+            <p class="admin-error"><?= e($error) ?></p>
 
-    <?php elseif (empty($documents)): ?>
+        <?php elseif (empty($documents)): ?>
 
-        <p>No document types have been added yet.</p>
+            <p>No document types have been added yet.</p>
 
-    <?php else: ?>
+        <?php else: ?>
 
-        <!-- Display document types -->
-        <div class="admin-table-wrapper">
+            <!-- Display document types -->
+            <div class="admin-table-wrapper">
 
-            <table class="admin-table admin-document-table">
-
-                <tr>
-                    <th>Document Type</th>
-                    <th>Description</th>
-                    <th>Actions</th>
-                </tr>
-
-                <?php foreach ($documents as $document): ?>
+                <table class="admin-table admin-document-table">
 
                     <tr>
-
-                        <td><?= e($document["document_type"]) ?></td>
-
-                        <td><?= e($document["description"]) ?></td>
-
-                        <!-- Edit the selected document -->
-                        <td>
-
-                            <a href="edit_document_type.php?type=<?= rawurlencode($document["document_type"]) ?>">
-                                Edit Document
-                            </a>
-
-                        </td>
-
+                        <th>Document Type</th>
+                        <th>Description</th>
+                        <th>Actions</th>
                     </tr>
 
-                <?php endforeach; ?>
+                    <?php foreach ($documents as $document): ?>
 
-            </table>
+                        <tr>
+
+                            <td><?= e($document["document_type"]) ?></td>
+
+                            <td><?= e($document["description"]) ?></td>
+
+                            <!-- Edit the selected document -->
+                            <td>
+
+                                <a href="edit_document_type.php?type=<?= rawurlencode($document["document_type"]) ?>">
+                                    Edit Document
+                                </a>
+
+                            </td>
+
+                        </tr>
+
+                    <?php endforeach; ?>
+
+                </table>
+
+            </div>
+
+        <?php endif; ?>
+
+        <!-- Page navigation -->
+        <div class="admin-table-actions">
+
+            <a href="add_document_type.php">Add Document Type</a>
+
+            <a href="dashboard.php">Back to Dashboard</a>
 
         </div>
 
-    <?php endif; ?>
-
-    <!-- Page navigation -->
-    <div class="admin-table-actions">
-
-        <a href="add_document_type.php">Add Document Type</a>
-
-        <a href="dashboard.php">Back to Dashboard</a>
-
-    </div>
-
-</main>
+    </main>
 
 </body>
+
 </html>

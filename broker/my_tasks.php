@@ -21,7 +21,8 @@ if (empty($_SESSION["csrf_token"])) {
 }
 
 // Safely display information
-function e($value) {
+function e($value)
+{
     return htmlspecialchars(
         (string)($value ?? ""),
         ENT_QUOTES,
@@ -103,7 +104,6 @@ try {
 
             header("Location: my_tasks.php");
             exit;
-
         } else {
             $error = "Task unavailable or already updated.";
         }
@@ -131,7 +131,6 @@ try {
     ]);
 
     $tasks = $stmt->fetchAll();
-
 } catch (PDOException $e) {
     error_log($e->getMessage());
     $error = "Unable to retrieve or update tasks.";
@@ -141,6 +140,7 @@ try {
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -152,135 +152,136 @@ try {
 
 <body class="broker-table-page">
 
-<main class="broker-table-card">
+    <main class="broker-table-card">
 
-    <h2>My Assigned Tasks</h2>
+        <h2>My Assigned Tasks</h2>
 
-    <p>View and manage your assigned tasks.</p>
+        <p>View and manage your assigned tasks.</p>
 
-    <!-- Display success message -->
-    <?php if (isset($_SESSION["task_success"])): ?>
+        <!-- Display success message -->
+        <?php if (isset($_SESSION["task_success"])): ?>
 
-        <p class="broker-success">
-            <?= e($_SESSION["task_success"]) ?>
-        </p>
+            <p class="broker-success">
+                <?= e($_SESSION["task_success"]) ?>
+            </p>
 
-        <?php unset($_SESSION["task_success"]); ?>
+            <?php unset($_SESSION["task_success"]); ?>
 
-    <?php endif; ?>
+        <?php endif; ?>
 
-    <!-- Display errors -->
-    <?php if ($error): ?>
+        <!-- Display errors -->
+        <?php if ($error): ?>
 
-        <p class="broker-error"><?= e($error) ?></p>
+            <p class="broker-error"><?= e($error) ?></p>
 
-    <?php elseif (empty($tasks)): ?>
+        <?php elseif (empty($tasks)): ?>
 
-        <p>No tasks have been assigned to you yet.</p>
+            <p>No tasks have been assigned to you yet.</p>
 
-    <?php else: ?>
+        <?php else: ?>
 
-        <!-- Display assigned tasks -->
-        <div class="broker-table-wrapper">
+            <!-- Display assigned tasks -->
+            <div class="broker-table-wrapper">
 
-            <table class="broker-table broker-task-table">
-
-                <tr>
-                    <th>Task ID</th>
-                    <th>Application ID</th>
-                    <th>Description</th>
-                    <th>Priority</th>
-                    <th>Due Date</th>
-                    <th>Status</th>
-                    <th>Completion Date</th>
-                    <th>Action</th>
-                </tr>
-
-                <?php foreach ($tasks as $task): ?>
+                <table class="broker-table broker-task-table">
 
                     <tr>
-
-                        <td><?= (int)$task["task_id"] ?></td>
-
-                        <td><?= (int)$task["application_id"] ?></td>
-
-                        <td><?= e($task["description"]) ?></td>
-
-                        <td><?= e($task["priority"]) ?></td>
-
-                        <td><?= e($task["due_date"]) ?></td>
-
-                        <td><?= e($task["task_status"]) ?></td>
-
-                        <td>
-                            <?= e(
-                                $task["completion_date"] ?? "Not completed"
-                            ) ?>
-                        </td>
-
-                        <td>
-
-                            <?php if ($task["task_status"] !== "Completed"): ?>
-
-                                <!-- Update task progress -->
-                                <form method="post">
-
-                                    <input type="hidden"
-                                           name="csrf_token"
-                                           value="<?= e($_SESSION["csrf_token"]) ?>">
-
-                                    <input type="hidden"
-                                           name="task_id"
-                                           value="<?= (int)$task["task_id"] ?>">
-
-                                    <input type="hidden"
-                                           name="current_status"
-                                           value="<?= e($task["task_status"]) ?>">
-
-                                    <button type="submit" class="broker-task-btn">
-
-                                        <?php if ($task["task_status"] === "Not Started"): ?>
-
-                                            Start Task
-
-                                        <?php else: ?>
-
-                                            Complete Task
-
-                                        <?php endif; ?>
-
-                                    </button>
-
-                                </form>
-
-                            <?php else: ?>
-
-                                <strong>Completed</strong>
-
-                            <?php endif; ?>
-
-                        </td>
-
+                        <th>Task ID</th>
+                        <th>Application ID</th>
+                        <th>Description</th>
+                        <th>Priority</th>
+                        <th>Due Date</th>
+                        <th>Status</th>
+                        <th>Completion Date</th>
+                        <th>Action</th>
                     </tr>
 
-                <?php endforeach; ?>
+                    <?php foreach ($tasks as $task): ?>
 
-            </table>
+                        <tr>
+
+                            <td><?= (int)$task["task_id"] ?></td>
+
+                            <td><?= (int)$task["application_id"] ?></td>
+
+                            <td><?= e($task["description"]) ?></td>
+
+                            <td><?= e($task["priority"]) ?></td>
+
+                            <td><?= e($task["due_date"]) ?></td>
+
+                            <td><?= e($task["task_status"]) ?></td>
+
+                            <td>
+                                <?= e(
+                                    $task["completion_date"] ?? "Not completed"
+                                ) ?>
+                            </td>
+
+                            <td>
+
+                                <?php if ($task["task_status"] !== "Completed"): ?>
+
+                                    <!-- Update task progress -->
+                                    <form method="post">
+
+                                        <input type="hidden"
+                                            name="csrf_token"
+                                            value="<?= e($_SESSION["csrf_token"]) ?>">
+
+                                        <input type="hidden"
+                                            name="task_id"
+                                            value="<?= (int)$task["task_id"] ?>">
+
+                                        <input type="hidden"
+                                            name="current_status"
+                                            value="<?= e($task["task_status"]) ?>">
+
+                                        <button type="submit" class="broker-task-btn">
+
+                                            <?php if ($task["task_status"] === "Not Started"): ?>
+
+                                                Start Task
+
+                                            <?php else: ?>
+
+                                                Complete Task
+
+                                            <?php endif; ?>
+
+                                        </button>
+
+                                    </form>
+
+                                <?php else: ?>
+
+                                    <strong>Completed</strong>
+
+                                <?php endif; ?>
+
+                            </td>
+
+                        </tr>
+
+                    <?php endforeach; ?>
+
+                </table>
+
+            </div>
+
+        <?php endif; ?>
+
+        <!-- Page navigation -->
+        <div class="broker-table-actions">
+
+            <a href="dashboard.php">
+                Back to Dashboard
+            </a>
 
         </div>
 
-    <?php endif; ?>
-
-    <!-- Page navigation -->
-    <div class="broker-table-actions">
-
-        <a href="dashboard.php">
-            Back to Dashboard
-        </a>
-
-    </div>
-
-</main>
+    </main>
 
 </body>
+
 </html>

@@ -33,7 +33,8 @@ if (empty($_SESSION["csrf_token"])) {
     $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
 }
 
-function e($value) {
+function e($value)
+{
     return htmlspecialchars(
         (string)($value ?? ""),
         ENT_QUOTES,
@@ -198,7 +199,6 @@ try {
             }
 
             $message = "Loan quote added successfully!";
-
         } elseif ($action === "select") {
 
             // Ensure every borrower has accepted the quote
@@ -292,7 +292,7 @@ try {
 
         header(
             "Location: application_products.php?id=" .
-            $applicationId
+                $applicationId
         );
 
         exit;
@@ -381,7 +381,6 @@ try {
     ]);
 
     $quotes = $stmt->fetchAll();
-
 } catch (PDOException $e) {
 
     if (isset($pdo) && $pdo->inTransaction()) {
@@ -402,7 +401,7 @@ try {
     <meta charset="UTF-8">
 
     <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+        content="width=device-width, initial-scale=1.0">
 
     <title>Application Loan Quotes | SailouMortgage</title>
 
@@ -411,273 +410,277 @@ try {
 
 <body class="broker-table-page">
 
-<main class="broker-table-card">
+    <main class="broker-table-card">
 
-    <h2>Loan Quotes for Application #<?= (int)$applicationId ?></h2>
+        <h2>Loan Quotes for Application #<?= (int)$applicationId ?></h2>
 
-    <p>Prepare loan quotes and review borrower responses.</p>
+        <p>Prepare loan quotes and review borrower responses.</p>
 
-    <section class="broker-app-section">
+        <section class="broker-app-section">
 
-        <p>
-            <strong>Requested Loan Amount:</strong>
+            <p>
+                <strong>Requested Loan Amount:</strong>
 
-            $<?= number_format(
-                (float)$application["requested_loan_amount"], 2
-            ) ?>
-        </p>
+                $<?= number_format(
+                        (float)$application["requested_loan_amount"],
+                        2
+                    ) ?>
+            </p>
 
-        <p>
-            <strong>Application Status:</strong>
+            <p>
+                <strong>Application Status:</strong>
 
-            <?= e($application["application_status"]) ?>
-        </p>
-
-    </section>
-
-    <!-- Display success message -->
-    <?php if (isset($_SESSION["product_success"])): ?>
-
-        <p class="broker-success">
-            <?= e($_SESSION["product_success"]) ?>
-        </p>
-
-        <?php unset($_SESSION["product_success"]); ?>
-
-    <?php endif; ?>
-
-    <!-- Add loan quote -->
-    <?php if ($canManage): ?>
-
-        <section class="broker-quote-section">
-
-            <h3>Add Loan Quote</h3>
-
-            <?php if (empty($products)): ?>
-
-                <p>All available loan products have already been quoted.</p>
-
-            <?php else: ?>
-
-                <form method="post"
-                      class="broker-form broker-quote-form">
-
-                    <input type="hidden"
-                           name="csrf_token"
-                           value="<?= e($_SESSION["csrf_token"]) ?>">
-
-                    <input type="hidden"
-                           name="action"
-                           value="add">
-
-                    <label for="product_id">
-                        Loan Product
-                    </label>
-
-                    <select name="product_id"
-                            id="product_id"
-                            required>
-
-                        <option value="">
-                            Select Loan Product
-                        </option>
-
-                        <?php foreach ($products as $product): ?>
-
-                            <option value="<?= (int)$product["product_id"] ?>">
-
-                                <?= e($product["product_name"]) ?>
-                                - <?= e($product["base_interest_rate"]) ?>%
-                                - <?= (int)$product["term_years"] ?> Years
-
-                            </option>
-
-                        <?php endforeach; ?>
-
-                    </select>
-
-                    <button type="submit"
-                            class="broker-submit-btn">
-
-                        Add Quote
-
-                    </button>
-
-                </form>
-
-            <?php endif; ?>
+                <?= e($application["application_status"]) ?>
+            </p>
 
         </section>
 
-    <?php endif; ?>
+        <!-- Display success message -->
+        <?php if (isset($_SESSION["product_success"])): ?>
 
-    <h3>Available Loan Quotes</h3>
+            <p class="broker-success">
+                <?= e($_SESSION["product_success"]) ?>
+            </p>
 
-    <p>
-        Every borrower must accept the same quote before
-        staff can confirm it.
-    </p>
+            <?php unset($_SESSION["product_success"]); ?>
 
-    <?php if (empty($quotes)): ?>
+        <?php endif; ?>
 
-        <p>No loan products have been quoted yet.</p>
+        <!-- Add loan quote -->
+        <?php if ($canManage): ?>
 
-    <?php else: ?>
+            <section class="broker-quote-section">
 
-        <div class="broker-table-wrapper">
+                <h3>Add Loan Quote</h3>
 
-            <table class="broker-table broker-quote-table">
+                <?php if (empty($products)): ?>
 
-                <tr>
-                    <th>Product</th>
-                    <th>Product Type</th>
-                    <th>Term</th>
-                    <th>Interest Rate</th>
-                    <th>Loan Amount</th>
-                    <th>Quote Date</th>
-                    <th>Borrower Responses</th>
-                    <th>Confirmation</th>
-                    <th>Action</th>
-                </tr>
+                    <p>All available loan products have already been quoted.</p>
 
-                <?php foreach ($quotes as $quote): ?>
+                <?php else: ?>
 
-                    <?php
+                    <form method="post"
+                        class="broker-form broker-quote-form">
 
-                    $borrowerCount = (int)$quote["borrower_count"];
-                    $acceptedCount = (int)$quote["accepted_count"];
-                    $rejectedCount = (int)$quote["rejected_count"];
+                        <input type="hidden"
+                            name="csrf_token"
+                            value="<?= e($_SESSION["csrf_token"]) ?>">
 
-                    $pendingCount = $borrowerCount
-                        - $acceptedCount
-                        - $rejectedCount;
+                        <input type="hidden"
+                            name="action"
+                            value="add">
 
-                    $allAccepted = $borrowerCount > 0 &&
-                        $acceptedCount === $borrowerCount;
+                        <label for="product_id">
+                            Loan Product
+                        </label>
 
-                    ?>
+                        <select name="product_id"
+                            id="product_id"
+                            required>
+
+                            <option value="">
+                                Select Loan Product
+                            </option>
+
+                            <?php foreach ($products as $product): ?>
+
+                                <option value="<?= (int)$product["product_id"] ?>">
+
+                                    <?= e($product["product_name"]) ?>
+                                    - <?= e($product["base_interest_rate"]) ?>%
+                                    - <?= (int)$product["term_years"] ?> Years
+
+                                </option>
+
+                            <?php endforeach; ?>
+
+                        </select>
+
+                        <button type="submit"
+                            class="broker-submit-btn">
+
+                            Add Quote
+
+                        </button>
+
+                    </form>
+
+                <?php endif; ?>
+
+            </section>
+
+        <?php endif; ?>
+
+        <h3>Available Loan Quotes</h3>
+
+        <p>
+            Every borrower must accept the same quote before
+            staff can confirm it.
+        </p>
+
+        <?php if (empty($quotes)): ?>
+
+            <p>No loan products have been quoted yet.</p>
+
+        <?php else: ?>
+
+            <div class="broker-table-wrapper">
+
+                <table class="broker-table broker-quote-table">
 
                     <tr>
+                        <th>Product</th>
+                        <th>Product Type</th>
+                        <th>Term</th>
+                        <th>Interest Rate</th>
+                        <th>Loan Amount</th>
+                        <th>Quote Date</th>
+                        <th>Borrower Responses</th>
+                        <th>Confirmation</th>
+                        <th>Action</th>
+                    </tr>
 
-                        <td><?= e($quote["product_name"]) ?></td>
+                    <?php foreach ($quotes as $quote): ?>
 
-                        <td><?= e($quote["product_type"]) ?></td>
+                        <?php
 
-                        <td>
-                            <?= (int)$quote["term_years"] ?> Years
-                        </td>
+                        $borrowerCount = (int)$quote["borrower_count"];
+                        $acceptedCount = (int)$quote["accepted_count"];
+                        $rejectedCount = (int)$quote["rejected_count"];
 
-                        <td>
-                            <?= number_format(
-                                (float)$quote["quoted_interest_rate"], 2
-                            ) ?>%
-                        </td>
+                        $pendingCount = $borrowerCount
+                            - $acceptedCount
+                            - $rejectedCount;
 
-                        <td>
-                            $<?= number_format(
-                                (float)$quote["quoted_loan_amount"], 2
-                            ) ?>
-                        </td>
+                        $allAccepted = $borrowerCount > 0 &&
+                            $acceptedCount === $borrowerCount;
 
-                        <td><?= e($quote["quoted_date"]) ?></td>
+                        ?>
 
-                        <td>
+                        <tr>
 
-                            <p class="quote-accepted">
-                                <?= $acceptedCount ?> /
-                                <?= $borrowerCount ?> Accepted
-                            </p>
+                            <td><?= e($quote["product_name"]) ?></td>
 
-                            <p class="quote-rejected">
-                                <?= $rejectedCount ?> Rejected
-                            </p>
+                            <td><?= e($quote["product_type"]) ?></td>
 
-                            <p class="quote-pending">
-                                <?= $pendingCount ?> Pending
-                            </p>
+                            <td>
+                                <?= (int)$quote["term_years"] ?> Years
+                            </td>
 
-                        </td>
+                            <td>
+                                <?= number_format(
+                                    (float)$quote["quoted_interest_rate"],
+                                    2
+                                ) ?>%
+                            </td>
 
-                        <td>
-                            <?= e($quote["confirmation"]) ?>
-                        </td>
+                            <td>
+                                $<?= number_format(
+                                        (float)$quote["quoted_loan_amount"],
+                                        2
+                                    ) ?>
+                            </td>
 
-                        <td>
+                            <td><?= e($quote["quoted_date"]) ?></td>
 
-                            <?php if ($quote["confirmation"] === "Confirmed"): ?>
+                            <td>
 
-                                <span class="broker-selected-quote">
-                                    Confirmed
-                                </span>
+                                <p class="quote-accepted">
+                                    <?= $acceptedCount ?> /
+                                    <?= $borrowerCount ?> Accepted
+                                </p>
 
-                            <?php elseif ($canConfirm && $allAccepted): ?>
+                                <p class="quote-rejected">
+                                    <?= $rejectedCount ?> Rejected
+                                </p>
 
-                                <form method="post"
-                                      onsubmit="return confirm(
+                                <p class="quote-pending">
+                                    <?= $pendingCount ?> Pending
+                                </p>
+
+                            </td>
+
+                            <td>
+                                <?= e($quote["confirmation"]) ?>
+                            </td>
+
+                            <td>
+
+                                <?php if ($quote["confirmation"] === "Confirmed"): ?>
+
+                                    <span class="broker-selected-quote">
+                                        Confirmed
+                                    </span>
+
+                                <?php elseif ($canConfirm && $allAccepted): ?>
+
+                                    <form method="post"
+                                        onsubmit="return confirm(
                                           'Confirm this agreed loan quote?'
                                       );">
 
-                                    <input type="hidden"
-                                           name="csrf_token"
-                                           value="<?= e($_SESSION["csrf_token"]) ?>">
+                                        <input type="hidden"
+                                            name="csrf_token"
+                                            value="<?= e($_SESSION["csrf_token"]) ?>">
 
-                                    <input type="hidden"
-                                           name="action"
-                                           value="select">
+                                        <input type="hidden"
+                                            name="action"
+                                            value="select">
 
-                                    <input type="hidden"
-                                           name="product_id"
-                                           value="<?= (int)$quote["product_id"] ?>">
+                                        <input type="hidden"
+                                            name="product_id"
+                                            value="<?= (int)$quote["product_id"] ?>">
 
-                                    <button type="submit"
+                                        <button type="submit"
                                             class="broker-task-btn">
 
-                                        Confirm Agreed Quote
+                                            Confirm Agreed Quote
 
-                                    </button>
+                                        </button>
 
-                                </form>
+                                    </form>
 
-                            <?php elseif ($finalized): ?>
+                                <?php elseif ($finalized): ?>
 
-                                Another quote confirmed
+                                    Another quote confirmed
 
-                            <?php elseif ($rejectedCount > 0): ?>
+                                <?php elseif ($rejectedCount > 0): ?>
 
-                                Borrower disagreement
+                                    Borrower disagreement
 
-                            <?php else: ?>
+                                <?php else: ?>
 
-                                Awaiting borrower agreement
-                                or further action unavailable
+                                    Awaiting borrower agreement
+                                    or further action unavailable
 
-                            <?php endif; ?>
+                                <?php endif; ?>
 
-                        </td>
+                            </td>
 
-                    </tr>
+                        </tr>
 
-                <?php endforeach; ?>
+                    <?php endforeach; ?>
 
-            </table>
+                </table>
+
+            </div>
+
+        <?php endif; ?>
+
+        <div class="broker-table-actions">
+
+            <a href="view_application.php?id=<?= (int)$applicationId ?>">
+                Back to Application
+            </a>
+
+            <a href="dashboard.php">
+                Back to Dashboard
+            </a>
 
         </div>
 
-    <?php endif; ?>
-
-    <div class="broker-table-actions">
-
-        <a href="view_application.php?id=<?= (int)$applicationId ?>">
-            Back to Application
-        </a>
-
-        <a href="dashboard.php">
-            Back to Dashboard
-        </a>
-
-    </div>
-
-</main>
+    </main>
 
 </body>
+
 </html>

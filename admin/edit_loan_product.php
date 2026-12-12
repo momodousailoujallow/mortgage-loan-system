@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -32,7 +31,8 @@ $errors = [];
 $success = ($_GET["updated"] ?? "") === "1";
 
 // Escape information before displaying it
-function e($value) {
+function e($value)
+{
     return htmlspecialchars(
         (string)($value ?? ""),
         ENT_QUOTES,
@@ -134,7 +134,7 @@ try {
                 (float)$value > 100
             ) {
                 $errors[] = str_replace("_", " ", $field) .
-                            " must be between 0 and 100.";
+                    " must be between 0 and 100.";
             }
         }
 
@@ -156,19 +156,18 @@ try {
                     "product_type" => $product["product_type"],
                     "term_years" => $product["term_years"],
                     "minimum_down_payment" =>
-                        $product["minimum_down_payment"],
+                    $product["minimum_down_payment"],
                     "base_interest_rate" =>
-                        $product["base_interest_rate"],
+                    $product["base_interest_rate"],
                     "product_id" => $productId
                 ]);
 
                 // Redirect after a successful update
                 header(
                     "Location: edit_loan_product.php?id=" .
-                    $productId . "&updated=1"
+                        $productId . "&updated=1"
                 );
                 exit;
-
             } catch (PDOException $e) {
 
                 if ($e->getCode() === "23505") {
@@ -180,7 +179,6 @@ try {
             }
         }
     }
-
 } catch (PDOException $e) {
     error_log($e->getMessage());
     http_response_code(500);
@@ -189,6 +187,7 @@ try {
 ?>
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -199,102 +198,103 @@ try {
 
 <body class="admin-form-page">
 
-<main class="admin-form-card">
+    <main class="admin-form-card">
 
-    <h2>Edit Loan Product</h2>
+        <h2>Edit Loan Product</h2>
 
-    <p>Update the selected mortgage loan product.</p>
+        <p>Update the selected mortgage loan product.</p>
 
-    <!-- Display validation errors -->
-    <?php foreach ($errors as $error): ?>
+        <!-- Display validation errors -->
+        <?php foreach ($errors as $error): ?>
 
-        <p class="admin-error"><?= e($error) ?></p>
+            <p class="admin-error"><?= e($error) ?></p>
 
-    <?php endforeach; ?>
+        <?php endforeach; ?>
 
-    <!-- Display success message -->
-    <?php if ($success): ?>
+        <!-- Display success message -->
+        <?php if ($success): ?>
 
-        <p class="admin-success">
-            Loan product updated successfully!
-        </p>
+            <p class="admin-success">
+                Loan product updated successfully!
+            </p>
 
-    <?php endif; ?>
+        <?php endif; ?>
 
-    <!-- Edit loan product form -->
-    <form method="post" class="admin-form admin-loan-product-form">
+        <!-- Edit loan product form -->
+        <form method="post" class="admin-form admin-loan-product-form">
 
-        <!-- Security token -->
-        <input type="hidden"
-               name="csrf_token"
-               value="<?= e($_SESSION["csrf_token"]) ?>">
+            <!-- Security token -->
+            <input type="hidden"
+                name="csrf_token"
+                value="<?= e($_SESSION["csrf_token"]) ?>">
 
-        <label for="product_name">Product Name</label>
+            <label for="product_name">Product Name</label>
 
-        <input type="text"
-               id="product_name"
-               name="product_name"
-               maxlength="100"
-               value="<?= e($product["product_name"]) ?>"
-               required>
+            <input type="text"
+                id="product_name"
+                name="product_name"
+                maxlength="100"
+                value="<?= e($product["product_name"]) ?>"
+                required>
 
-        <label for="product_type">Product Type</label>
+            <label for="product_type">Product Type</label>
 
-        <input type="text"
-               id="product_type"
-               name="product_type"
-               maxlength="100"
-               value="<?= e($product["product_type"]) ?>"
-               required>
+            <input type="text"
+                id="product_type"
+                name="product_type"
+                maxlength="100"
+                value="<?= e($product["product_type"]) ?>"
+                required>
 
-        <label for="term_years">Loan Term (Years)</label>
+            <label for="term_years">Loan Term (Years)</label>
 
-        <input type="number"
-               id="term_years"
-               name="term_years"
-               min="1"
-               step="1"
-               value="<?= e($product["term_years"]) ?>"
-               required>
+            <input type="number"
+                id="term_years"
+                name="term_years"
+                min="1"
+                step="1"
+                value="<?= e($product["term_years"]) ?>"
+                required>
 
-        <label for="minimum_down_payment">
-            Minimum Down Payment (%)
-        </label>
+            <label for="minimum_down_payment">
+                Minimum Down Payment (%)
+            </label>
 
-        <input type="number"
-               id="minimum_down_payment"
-               name="minimum_down_payment"
-               min="0"
-               max="100"
-               step="0.01"
-               value="<?= e($product["minimum_down_payment"]) ?>"
-               required>
+            <input type="number"
+                id="minimum_down_payment"
+                name="minimum_down_payment"
+                min="0"
+                max="100"
+                step="0.01"
+                value="<?= e($product["minimum_down_payment"]) ?>"
+                required>
 
-        <label for="base_interest_rate">
-            Base Interest Rate (%)
-        </label>
+            <label for="base_interest_rate">
+                Base Interest Rate (%)
+            </label>
 
-        <input type="number"
-               id="base_interest_rate"
-               name="base_interest_rate"
-               min="0"
-               max="100"
-               step="0.01"
-               value="<?= e($product["base_interest_rate"]) ?>"
-               required>
+            <input type="number"
+                id="base_interest_rate"
+                name="base_interest_rate"
+                min="0"
+                max="100"
+                step="0.01"
+                value="<?= e($product["base_interest_rate"]) ?>"
+                required>
 
-        <button type="submit" class="admin-submit-btn">
-            Save Changes
-        </button>
+            <button type="submit" class="admin-submit-btn">
+                Save Changes
+            </button>
 
-    </form>
+        </form>
 
-    <!-- Page navigation -->
-    <a href="view_loan_products.php" class="admin-back-btn">
-        Back to Loan Products
-    </a>
+        <!-- Page navigation -->
+        <a href="view_loan_products.php" class="admin-back-btn">
+            Back to Loan Products
+        </a>
 
-</main>
+    </main>
 
 </body>
+
 </html>

@@ -31,11 +31,15 @@ if (
 $brokerId = (int)$_SESSION["user_id"];
 
 $applicationId = filter_input(
-    INPUT_POST, "application_id", FILTER_VALIDATE_INT
+    INPUT_POST,
+    "application_id",
+    FILTER_VALIDATE_INT
 );
 
 $documentNumber = filter_input(
-    INPUT_POST, "document_number", FILTER_VALIDATE_INT
+    INPUT_POST,
+    "document_number",
+    FILTER_VALIDATE_INT
 );
 
 $decision = $_POST["decision"] ?? "";
@@ -125,46 +129,44 @@ try {
 
     $pdo->commit();
 
-// Store the review result
-$_SESSION["document_success"] =
-    "Document marked as " . $decision . " successfully!";
+    // Store the review result
+    $_SESSION["document_success"] =
+        "Document marked as " . $decision . " successfully!";
 
-// Notify borrowers when a document is rejected
-if ($decision === "Rejected") {
+    // Notify borrowers when a document is rejected
+    if ($decision === "Rejected") {
 
-    require_once __DIR__ . "/../includes/notification_helpers.php";
+        require_once __DIR__ . "/../includes/notification_helpers.php";
 
-    $emailSent = notifyApplicationBorrowers(
-        $pdo,
-        $applicationId,
-        "Document Requires Attention",
+        $emailSent = notifyApplicationBorrowers(
+            $pdo,
+            $applicationId,
+            "Document Requires Attention",
 
-        "A document submitted for mortgage application #"
-        . $applicationId . " requires your attention.\n\n"
+            "A document submitted for mortgage application #"
+                . $applicationId . " requires your attention.\n\n"
 
-        . "Please log in to your account to review "
-        . "the broker's notes and upload a replacement document."
-    );
+                . "Please log in to your account to review "
+                . "the broker's notes and upload a replacement document."
+        );
 
-    if ($emailSent) {
+        if ($emailSent) {
 
-        $_SESSION["document_success"] .=
-            " Email notification sent.";
+            $_SESSION["document_success"] .=
+                " Email notification sent.";
+        } else {
 
-    } else {
-
-        $_SESSION["document_success"] .=
-            " One or more email notifications could not be sent.";
+            $_SESSION["document_success"] .=
+                " One or more email notifications could not be sent.";
+        }
     }
-}
 
     header(
         "Location: application_documents.php?id=" .
-        $applicationId
+            $applicationId
     );
 
     exit;
-
 } catch (PDOException $e) {
 
     if ($pdo->inTransaction()) {
@@ -176,4 +178,3 @@ if ($decision === "Rejected") {
     http_response_code(500);
     exit("Unable to review document.");
 }
-?>

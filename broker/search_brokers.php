@@ -68,7 +68,6 @@ try {
 
     // Return matching brokers as JSON
     echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
-
 } catch (PDOException $e) {
     error_log($e->getMessage());
 

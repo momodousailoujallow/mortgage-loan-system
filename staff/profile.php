@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -27,59 +26,62 @@ $role = $_SESSION["role"];
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <title>My Profile</title>
     <link rel="stylesheet" href="../assets/css/style.css">
 </head>
+
 <body>
 
-<h2>My Profile</h2>
+    <h2>My Profile</h2>
 
-<p>
-    Welcome,
-    <?= htmlspecialchars($firstName, ENT_QUOTES, "UTF-8") ?>
-</p>
-
-
-<!-- Display the logged-in staff member's picture -->
-<img src="../assets/images/default.jpg"
-     alt="My Profile Picture"
-     width="150"
-     height="150"
-     style="border-radius:50%; object-fit:cover;">
+    <p>
+        Welcome,
+        <?= htmlspecialchars($firstName, ENT_QUOTES, "UTF-8") ?>
+    </p>
 
 
-<h3>Change Profile Picture</h3>
+    <!-- Display the logged-in staff member's picture -->
+    <img src="../assets/images/default.jpg"
+        alt="My Profile Picture"
+        width="150"
+        height="150"
+        style="border-radius:50%; object-fit:cover;">
 
-<form action="upload_profile.php"
-      method="post"
-      enctype="multipart/form-data">
 
-    <input type="hidden"
-           name="csrf_token"
-           value="<?= htmlspecialchars(
-               $_SESSION["csrf_token"],
-               ENT_QUOTES,
-               "UTF-8"
-           ) ?>">
+    <h3>Change Profile Picture</h3>
 
-    <input type="file"
-           name="profile_image"
-           accept=".jpg,.jpeg,.png,.webp"
-           required>
+    <form action="upload_profile.php"
+        method="post"
+        enctype="multipart/form-data">
 
-    <button type="submit">Upload Picture</button>
+        <input type="hidden"
+            name="csrf_token"
+            value="<?= htmlspecialchars(
+                        $_SESSION["csrf_token"],
+                        ENT_QUOTES,
+                        "UTF-8"
+                    ) ?>">
 
-</form>
+        <input type="file"
+            name="profile_image"
+            accept=".jpg,.jpeg,.png,.webp"
+            required>
 
-<p>
-    <a href="<?= $role === "admin"
-        ? "../admin/dashboard.php"
-        : "../broker/dashboard.php" ?>">
-        Back to Dashboard
-    </a>
-</p>
+        <button type="submit">Upload Picture</button>
+
+    </form>
+
+    <p>
+        <a href="<?= $role === "admin"
+                        ? "../admin/dashboard.php"
+                        : "../broker/dashboard.php" ?>">
+            Back to Dashboard
+        </a>
+    </p>
 
 </body>
+
 </html>

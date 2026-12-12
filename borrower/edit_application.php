@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -33,7 +32,8 @@ $errors = [];
 $success = ($_GET["saved"] ?? "") === "1";
 
 // Escape information before displaying it
-function e($value) {
+function e($value)
+{
     return htmlspecialchars(
         (string)($value ?? ""),
         ENT_QUOTES,
@@ -158,7 +158,7 @@ try {
             $stmt->execute([
                 "amount" => $amount !== "" ? $amount : null,
                 "closing_date" =>
-                    $closingDate !== "" ? $closingDate : null,
+                $closingDate !== "" ? $closingDate : null,
                 "application_id" => $applicationId,
                 "borrower_id" => $borrowerId
             ]);
@@ -168,16 +168,14 @@ try {
                 // Redirect after successfully saving
                 header(
                     "Location: edit_application.php?id=" .
-                    $applicationId . "&saved=1"
+                        $applicationId . "&saved=1"
                 );
                 exit;
-
             } else {
                 $errors[] = "This draft is no longer available for editing.";
             }
         }
     }
-
 } catch (PDOException $e) {
     error_log($e->getMessage());
     http_response_code(500);
@@ -189,6 +187,7 @@ try {
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -200,103 +199,104 @@ try {
 
 <body class="borrower-form-page">
 
-<main class="borrower-form-card">
+    <main class="borrower-form-card">
 
-    <h2>Edit Draft Application #<?= (int)$applicationId ?></h2>
+        <h2>Edit Draft Application #<?= (int)$applicationId ?></h2>
 
-    <p>Enter your mortgage information and save your progress.</p>
+        <p>Enter your mortgage information and save your progress.</p>
 
-    <!-- Display validation errors -->
-    <?php foreach ($errors as $error): ?>
+        <!-- Display validation errors -->
+        <?php foreach ($errors as $error): ?>
 
-        <p class="borrower-error"><?= e($error) ?></p>
+            <p class="borrower-error"><?= e($error) ?></p>
 
-    <?php endforeach; ?>
+        <?php endforeach; ?>
 
-    <!-- Display success message -->
-    <?php if ($success): ?>
+        <!-- Display success message -->
+        <?php if ($success): ?>
 
-        <p class="borrower-success">
-            Draft application saved successfully!
-        </p>
-
-    <?php endif; ?>
-
-    <!-- Property information -->
-    <section class="borrower-app-section">
-
-        <h3>Property Information</h3>
-
-        <?php if ($application["property_id"] !== null): ?>
-
-            <p>A property is already linked to this application.</p>
-
-        <?php else: ?>
-
-            <p>No property has been added yet.</p>
+            <p class="borrower-success">
+                Draft application saved successfully!
+            </p>
 
         <?php endif; ?>
 
-        <a href="add_application_property.php?id=<?= (int)$applicationId ?>">
-            Enter New Property Information
-        </a>
+        <!-- Property information -->
+        <section class="borrower-app-section">
 
-    </section>
+            <h3>Property Information</h3>
 
-    <!-- Application form -->
-    <form method="post" class="borrower-form borrower-app-form">
+            <?php if ($application["property_id"] !== null): ?>
 
-        <!-- Security token -->
-        <input type="hidden"
-               name="csrf_token"
-               value="<?= e($_SESSION["csrf_token"]) ?>">
+                <p>A property is already linked to this application.</p>
 
-        <h3>Loan Information</h3>
+            <?php else: ?>
 
-        <label for="requested_loan_amount">
-            Requested Loan Amount ($)
-        </label>
+                <p>No property has been added yet.</p>
 
-        <input type="number"
-               id="requested_loan_amount"
-               name="requested_loan_amount"
-               min="0.01"
-               max="9999999999.99"
-               step="0.01"
-               value="<?= e($application["requested_loan_amount"]) ?>">
+            <?php endif; ?>
 
-        <label for="expected_closing_date">
-            Expected Closing Date
-        </label>
+            <a href="add_application_property.php?id=<?= (int)$applicationId ?>">
+                Enter New Property Information
+            </a>
 
-        <input type="date"
-               id="expected_closing_date"
-               name="expected_closing_date"
-               min="<?= e($application["application_date"]) ?>"
-               value="<?= e($application["expected_closing_date"]) ?>">
+        </section>
 
-        <button type="submit" class="borrower-submit-btn">
-            Save Draft
-        </button>
+        <!-- Application form -->
+        <form method="post" class="borrower-form borrower-app-form">
 
-    </form>
+            <!-- Security token -->
+            <input type="hidden"
+                name="csrf_token"
+                value="<?= e($_SESSION["csrf_token"]) ?>">
 
-    <p>Remember to save your changes before reviewing your application.</p>
+            <h3>Loan Information</h3>
 
-    <!-- Page navigation -->
-    <div class="borrower-page-actions">
+            <label for="requested_loan_amount">
+                Requested Loan Amount ($)
+            </label>
 
-        <a href="review_application.php?id=<?= (int)$applicationId ?>">
-            Review Saved Draft
-        </a>
+            <input type="number"
+                id="requested_loan_amount"
+                name="requested_loan_amount"
+                min="0.01"
+                max="9999999999.99"
+                step="0.01"
+                value="<?= e($application["requested_loan_amount"]) ?>">
 
-        <a href="my_applications.php">My Applications</a>
+            <label for="expected_closing_date">
+                Expected Closing Date
+            </label>
 
-        <a href="dashboard.php">Back to Dashboard</a>
+            <input type="date"
+                id="expected_closing_date"
+                name="expected_closing_date"
+                min="<?= e($application["application_date"]) ?>"
+                value="<?= e($application["expected_closing_date"]) ?>">
 
-    </div>
+            <button type="submit" class="borrower-submit-btn">
+                Save Draft
+            </button>
 
-</main>
+        </form>
+
+        <p>Remember to save your changes before reviewing your application.</p>
+
+        <!-- Page navigation -->
+        <div class="borrower-page-actions">
+
+            <a href="review_application.php?id=<?= (int)$applicationId ?>">
+                Review Saved Draft
+            </a>
+
+            <a href="my_applications.php">My Applications</a>
+
+            <a href="dashboard.php">Back to Dashboard</a>
+
+        </div>
+
+    </main>
 
 </body>
+
 </html>

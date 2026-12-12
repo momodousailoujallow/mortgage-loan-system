@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -32,7 +31,8 @@ $errors = [];
 $success = ($_GET["updated"] ?? "") === "1";
 
 // Escape values before displaying them
-function e($value) {
+function e($value)
+{
     return htmlspecialchars(
         (string)($value ?? ""),
         ENT_QUOTES,
@@ -132,12 +132,11 @@ try {
             // Redirect to prevent duplicate form submissions
             header(
                 "Location: edit_property.php?id=" .
-                $propertyId . "&updated=1"
+                    $propertyId . "&updated=1"
             );
             exit;
         }
     }
-
 } catch (PDOException $e) {
     error_log($e->getMessage());
     http_response_code(500);
@@ -146,6 +145,7 @@ try {
 ?>
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -156,103 +156,104 @@ try {
 
 <body class="admin-form-page">
 
-<main class="admin-form-card">
+    <main class="admin-form-card">
 
-    <h2>Edit Property</h2>
+        <h2>Edit Property</h2>
 
-    <p>Update the selected property's information.</p>
+        <p>Update the selected property's information.</p>
 
-    <!-- Display errors -->
-    <?php foreach ($errors as $error): ?>
+        <!-- Display errors -->
+        <?php foreach ($errors as $error): ?>
 
-        <p class="admin-error"><?= e($error) ?></p>
+            <p class="admin-error"><?= e($error) ?></p>
 
-    <?php endforeach; ?>
+        <?php endforeach; ?>
 
-    <!-- Display success message -->
-    <?php if ($success): ?>
+        <!-- Display success message -->
+        <?php if ($success): ?>
 
-        <p class="admin-success">
-            Property updated successfully!
-        </p>
+            <p class="admin-success">
+                Property updated successfully!
+            </p>
 
-    <?php endif; ?>
+        <?php endif; ?>
 
-    <!-- Edit property form -->
-    <form method="post" class="admin-form admin-property-form">
+        <!-- Edit property form -->
+        <form method="post" class="admin-form admin-property-form">
 
-        <!-- Security token -->
-        <input type="hidden"
-               name="csrf_token"
-               value="<?= e($_SESSION["csrf_token"]) ?>">
+            <!-- Security token -->
+            <input type="hidden"
+                name="csrf_token"
+                value="<?= e($_SESSION["csrf_token"]) ?>">
 
-        <label for="street_address">Street Address</label>
+            <label for="street_address">Street Address</label>
 
-        <input type="text"
-               id="street_address"
-               name="street_address"
-               maxlength="255"
-               value="<?= e($property["street_address"]) ?>"
-               required>
+            <input type="text"
+                id="street_address"
+                name="street_address"
+                maxlength="255"
+                value="<?= e($property["street_address"]) ?>"
+                required>
 
-        <label for="city">City</label>
+            <label for="city">City</label>
 
-        <input type="text"
-               id="city"
-               name="city"
-               maxlength="255"
-               value="<?= e($property["city"]) ?>"
-               required>
+            <input type="text"
+                id="city"
+                name="city"
+                maxlength="255"
+                value="<?= e($property["city"]) ?>"
+                required>
 
-        <label for="state">State</label>
+            <label for="state">State</label>
 
-        <input type="text"
-               id="state"
-               name="state"
-               maxlength="100"
-               value="<?= e($property["state"]) ?>"
-               required>
+            <input type="text"
+                id="state"
+                name="state"
+                maxlength="100"
+                value="<?= e($property["state"]) ?>"
+                required>
 
-        <label for="zip_code">ZIP Code</label>
+            <label for="zip_code">ZIP Code</label>
 
-        <input type="text"
-               id="zip_code"
-               name="zip_code"
-               maxlength="20"
-               value="<?= e($property["zip_code"]) ?>"
-               required>
+            <input type="text"
+                id="zip_code"
+                name="zip_code"
+                maxlength="20"
+                value="<?= e($property["zip_code"]) ?>"
+                required>
 
-        <label for="property_type">Property Type</label>
+            <label for="property_type">Property Type</label>
 
-        <input type="text"
-               id="property_type"
-               name="property_type"
-               maxlength="100"
-               value="<?= e($property["property_type"]) ?>"
-               required>
+            <input type="text"
+                id="property_type"
+                name="property_type"
+                maxlength="100"
+                value="<?= e($property["property_type"]) ?>"
+                required>
 
-        <label for="estimated_value">Estimated Value ($)</label>
+            <label for="estimated_value">Estimated Value ($)</label>
 
-        <input type="number"
-               id="estimated_value"
-               name="estimated_value"
-               min="0.01"
-               max="9999999999.99"
-               step="0.01"
-               value="<?= e($property["estimated_value"]) ?>"
-               required>
+            <input type="number"
+                id="estimated_value"
+                name="estimated_value"
+                min="0.01"
+                max="9999999999.99"
+                step="0.01"
+                value="<?= e($property["estimated_value"]) ?>"
+                required>
 
-        <button type="submit" class="admin-submit-btn">
-            Save Changes
-        </button>
+            <button type="submit" class="admin-submit-btn">
+                Save Changes
+            </button>
 
-    </form>
+        </form>
 
-    <a href="view_properties.php" class="admin-back-btn">
-        Back to Properties
-    </a>
+        <a href="view_properties.php" class="admin-back-btn">
+            Back to Properties
+        </a>
 
-</main>
+    </main>
 
 </body>
+
 </html>

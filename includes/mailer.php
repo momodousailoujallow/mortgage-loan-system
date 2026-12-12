@@ -6,13 +6,14 @@ use PHPMailer\PHPMailer\PHPMailer;
 require_once __DIR__ . "/../vendor/autoload.php";
 
 // Send mortgage-related emails
-function sendMortgageEmail($recipient, $subject, $message) {
+function sendMortgageEmail($recipient, $subject, $message)
+{
 
     try {
 
         // Load private email configuration
         $config = require dirname(__DIR__, 3) .
-                  "/private/mortgage-mail.php";
+            "/private/mortgage-mail.php";
 
         $mail = new PHPMailer(true);
 
@@ -55,12 +56,10 @@ function sendMortgageEmail($recipient, $subject, $message) {
         $mail->send();
 
         return true;
-
     } catch (Throwable $e) {
 
         error_log("Email error: " . $e->getMessage());
 
         return false;
-
     }
 }

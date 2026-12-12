@@ -16,7 +16,8 @@ $applications = [];
 $error = "";
 
 // Safely display information
-function e($value) {
+function e($value)
+{
     return htmlspecialchars(
         (string)($value ?? ""),
         ENT_QUOTES,
@@ -57,7 +58,6 @@ try {
     ]);
 
     $applications = $stmt->fetchAll();
-
 } catch (PDOException $e) {
     error_log($e->getMessage());
     $error = "Unable to retrieve assigned applications.";
@@ -67,6 +67,7 @@ try {
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -78,87 +79,89 @@ try {
 
 <body class="broker-table-page">
 
-<main class="broker-table-card">
+    <main class="broker-table-card">
 
-    <h2>My Assigned Loan Applications</h2>
+        <h2>My Assigned Loan Applications</h2>
 
-    <p>View mortgage applications assigned to you.</p>
+        <p>View mortgage applications assigned to you.</p>
 
-    <!-- Display errors -->
-    <?php if ($error): ?>
+        <!-- Display errors -->
+        <?php if ($error): ?>
 
-        <p class="broker-error"><?= e($error) ?></p>
+            <p class="broker-error"><?= e($error) ?></p>
 
-    <?php elseif (empty($applications)): ?>
+        <?php elseif (empty($applications)): ?>
 
-        <p>No applications have been assigned to you yet.</p>
+            <p>No applications have been assigned to you yet.</p>
 
-    <?php else: ?>
+        <?php else: ?>
 
-        <!-- Display assigned applications -->
-        <div class="broker-table-wrapper">
+            <!-- Display assigned applications -->
+            <div class="broker-table-wrapper">
 
-            <table class="broker-table broker-app-table">
-
-                <tr>
-                    <th>Application ID</th>
-                    <th>Application Date</th>
-                    <th>Property</th>
-                    <th>Loan Amount</th>
-                    <th>Expected Closing Date</th>
-                    <th>Status</th>
-                </tr>
-
-                <?php foreach ($applications as $application): ?>
+                <table class="broker-table broker-app-table">
 
                     <tr>
-
-                        <td>
-                            <a href="view_application.php?id=<?= (int)$application["application_id"] ?>">
-                                View #<?= (int)$application["application_id"] ?>
-                            </a>
-                        </td>
-
-                        <td><?= e($application["application_date"]) ?></td>
-
-                        <td>
-                            <?= e($application["street_address"]) ?>,
-                            <?= e($application["city"]) ?>,
-                            <?= e($application["state"]) ?>
-                        </td>
-
-                        <td>
-                            $<?= number_format(
-                                (float)$application["requested_loan_amount"], 2
-                            ) ?>
-                        </td>
-
-                        <td>
-                            <?= e($application["expected_closing_date"]) ?>
-                        </td>
-
-                        <td>
-                            <?= e($application["application_status"]) ?>
-                        </td>
-
+                        <th>Application ID</th>
+                        <th>Application Date</th>
+                        <th>Property</th>
+                        <th>Loan Amount</th>
+                        <th>Expected Closing Date</th>
+                        <th>Status</th>
                     </tr>
 
-                <?php endforeach; ?>
+                    <?php foreach ($applications as $application): ?>
 
-            </table>
+                        <tr>
+
+                            <td>
+                                <a href="view_application.php?id=<?= (int)$application["application_id"] ?>">
+                                    View #<?= (int)$application["application_id"] ?>
+                                </a>
+                            </td>
+
+                            <td><?= e($application["application_date"]) ?></td>
+
+                            <td>
+                                <?= e($application["street_address"]) ?>,
+                                <?= e($application["city"]) ?>,
+                                <?= e($application["state"]) ?>
+                            </td>
+
+                            <td>
+                                $<?= number_format(
+                                        (float)$application["requested_loan_amount"],
+                                        2
+                                    ) ?>
+                            </td>
+
+                            <td>
+                                <?= e($application["expected_closing_date"]) ?>
+                            </td>
+
+                            <td>
+                                <?= e($application["application_status"]) ?>
+                            </td>
+
+                        </tr>
+
+                    <?php endforeach; ?>
+
+                </table>
+
+            </div>
+
+        <?php endif; ?>
+
+        <!-- Page navigation -->
+        <div class="broker-table-actions">
+
+            <a href="dashboard.php">Back to Dashboard</a>
 
         </div>
 
-    <?php endif; ?>
-
-    <!-- Page navigation -->
-    <div class="broker-table-actions">
-
-        <a href="dashboard.php">Back to Dashboard</a>
-
-    </div>
-
-</main>
+    </main>
 
 </body>
+
 </html>

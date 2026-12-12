@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -31,14 +30,14 @@ try {
 
     // Store the results in an array
     $products = $stmt->fetchAll();
-
 } catch (PDOException $e) {
     error_log($e->getMessage());
     $error = "Unable to retrieve loan products.";
 }
 
 // Escape values before displaying them
-function e($value) {
+function e($value)
+{
     return htmlspecialchars(
         (string)($value ?? ""),
         ENT_QUOTES,
@@ -48,6 +47,7 @@ function e($value) {
 ?>
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -58,93 +58,96 @@ function e($value) {
 
 <body class="admin-table-page">
 
-<main class="admin-table-card">
+    <main class="admin-table-card">
 
-    <h2>Manage Loan Products</h2>
+        <h2>Manage Loan Products</h2>
 
-    <p>View available mortgage loan products.</p>
+        <p>View available mortgage loan products.</p>
 
-    <!-- Display errors -->
-    <?php if ($error): ?>
+        <!-- Display errors -->
+        <?php if ($error): ?>
 
-        <p class="admin-error"><?= e($error) ?></p>
+            <p class="admin-error"><?= e($error) ?></p>
 
-    <?php elseif (empty($products)): ?>
+        <?php elseif (empty($products)): ?>
 
-        <p>No loan products have been added yet.</p>
+            <p>No loan products have been added yet.</p>
 
-    <?php else: ?>
+        <?php else: ?>
 
-        <!-- Display loan products -->
-        <div class="admin-table-wrapper">
+            <!-- Display loan products -->
+            <div class="admin-table-wrapper">
 
-            <table class="admin-table admin-loan-product-table">
-
-                <tr>
-                    <th>Product ID</th>
-                    <th>Product Name</th>
-                    <th>Product Type</th>
-                    <th>Term (Years)</th>
-                    <th>Minimum Down Payment</th>
-                    <th>Base Interest Rate</th>
-                    <th>Actions</th>
-                </tr>
-
-                <?php foreach ($products as $product): ?>
+                <table class="admin-table admin-loan-product-table">
 
                     <tr>
-
-                        <td><?= (int)$product["product_id"] ?></td>
-
-                        <td><?= e($product["product_name"]) ?></td>
-
-                        <td><?= e($product["product_type"]) ?></td>
-
-                        <td><?= (int)$product["term_years"] ?></td>
-
-                        <td>
-                            <?= number_format(
-                                (float)$product["minimum_down_payment"], 2
-                            ) ?>%
-                        </td>
-
-                        <td>
-                            <?= number_format(
-                                (float)$product["base_interest_rate"], 2
-                            ) ?>%
-                        </td>
-
-                        <!-- Edit the selected product -->
-                        <td>
-
-                            <a href="edit_loan_product.php?id=<?= (int)$product["product_id"] ?>">
-                                Edit Product
-                            </a>
-
-                        </td>
-
+                        <th>Product ID</th>
+                        <th>Product Name</th>
+                        <th>Product Type</th>
+                        <th>Term (Years)</th>
+                        <th>Minimum Down Payment</th>
+                        <th>Base Interest Rate</th>
+                        <th>Actions</th>
                     </tr>
 
-                <?php endforeach; ?>
+                    <?php foreach ($products as $product): ?>
 
-            </table>
+                        <tr>
+
+                            <td><?= (int)$product["product_id"] ?></td>
+
+                            <td><?= e($product["product_name"]) ?></td>
+
+                            <td><?= e($product["product_type"]) ?></td>
+
+                            <td><?= (int)$product["term_years"] ?></td>
+
+                            <td>
+                                <?= number_format(
+                                    (float)$product["minimum_down_payment"],
+                                    2
+                                ) ?>%
+                            </td>
+
+                            <td>
+                                <?= number_format(
+                                    (float)$product["base_interest_rate"],
+                                    2
+                                ) ?>%
+                            </td>
+
+                            <!-- Edit the selected product -->
+                            <td>
+
+                                <a href="edit_loan_product.php?id=<?= (int)$product["product_id"] ?>">
+                                    Edit Product
+                                </a>
+
+                            </td>
+
+                        </tr>
+
+                    <?php endforeach; ?>
+
+                </table>
+
+            </div>
+
+            <p>Showing up to 100 most recently added products.</p>
+
+        <?php endif; ?>
+
+        <!-- Page navigation -->
+        <div class="admin-table-actions">
+
+            <a href="add_loan_product.php">Add Loan Product</a>
+
+            <a href="dashboard.php">Back to Dashboard</a>
 
         </div>
 
-        <p>Showing up to 100 most recently added products.</p>
-
-    <?php endif; ?>
-
-    <!-- Page navigation -->
-    <div class="admin-table-actions">
-
-        <a href="add_loan_product.php">Add Loan Product</a>
-
-        <a href="dashboard.php">Back to Dashboard</a>
-
-    </div>
-
-</main>
+    </main>
 
 </body>
+
 </html>

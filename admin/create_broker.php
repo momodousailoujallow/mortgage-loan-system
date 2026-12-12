@@ -49,8 +49,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $errors[] = "Invalid broker role.";
     }
     $date = DateTime::createFromFormat("!Y-m-d", $hireDate);
-    if (!$date || $date->format("Y-m-d") !== $hireDate ||
-        $date > new DateTime("today")) {
+    if (
+        !$date || $date->format("Y-m-d") !== $hireDate ||
+        $date > new DateTime("today")
+    ) {
         $errors[] = "Enter a valid hire date.";
     }
 
@@ -80,7 +82,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             ]);
 
             $success = "Broker account created successfully!";
-
         } catch (PDOException $e) {
             if ($e->getCode() === "23505") {
                 $errors[] = "This email is already registered.";
@@ -96,10 +97,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+        content="width=device-width, initial-scale=1.0">
 
     <title>Create Broker Account | SailouMortgage</title>
 
@@ -108,83 +110,84 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 <body class="admin-form-page">
 
-<main class="admin-form-card">
+    <main class="admin-form-card">
 
-    <h1>Create Staff Account</h1>
+        <h1>Create Staff Account</h1>
 
-    <p>Register a new broker or supervisor.</p>
+        <p>Register a new broker or supervisor.</p>
 
-    <!-- Display errors -->
-    <?php foreach ($errors as $error): ?>
+        <!-- Display errors -->
+        <?php foreach ($errors as $error): ?>
 
-        <p class="admin-error">
-            <?= htmlspecialchars($error, ENT_QUOTES, "UTF-8") ?>
-        </p>
+            <p class="admin-error">
+                <?= htmlspecialchars($error, ENT_QUOTES, "UTF-8") ?>
+            </p>
 
-    <?php endforeach; ?>
+        <?php endforeach; ?>
 
-    <!-- Display success message -->
-    <?php if ($success): ?>
+        <!-- Display success message -->
+        <?php if ($success): ?>
 
-        <p class="admin-success">
-            <?= htmlspecialchars($success, ENT_QUOTES, "UTF-8") ?>
-        </p>
+            <p class="admin-success">
+                <?= htmlspecialchars($success, ENT_QUOTES, "UTF-8") ?>
+            </p>
 
-    <?php endif; ?>
+        <?php endif; ?>
 
-    <form method="post" class="admin-form admin-broker-form">
+        <form method="post" class="admin-form admin-broker-form">
 
-        <!-- Security token -->
-        <input type="hidden" name="csrf_token"
-               value="<?= htmlspecialchars($_SESSION["csrf_token"], ENT_QUOTES, "UTF-8") ?>">
+            <!-- Security token -->
+            <input type="hidden" name="csrf_token"
+                value="<?= htmlspecialchars($_SESSION["csrf_token"], ENT_QUOTES, "UTF-8") ?>">
 
-        <label for="first_name">First Name</label>
-        <input type="text" id="first_name"
-               name="first_name" required>
+            <label for="first_name">First Name</label>
+            <input type="text" id="first_name"
+                name="first_name" required>
 
-        <label for="last_name">Last Name</label>
-        <input type="text" id="last_name"
-               name="last_name" required>
+            <label for="last_name">Last Name</label>
+            <input type="text" id="last_name"
+                name="last_name" required>
 
-        <label for="email">Email Address</label>
-        <input type="email" id="email"
-               name="email" required>
+            <label for="email">Email Address</label>
+            <input type="email" id="email"
+                name="email" required>
 
-        <label for="password">Password</label>
-        <input type="password" id="password"
-               name="password" minlength="12"
-               autocomplete="new-password" required>
+            <label for="password">Password</label>
+            <input type="password" id="password"
+                name="password" minlength="12"
+                autocomplete="new-password" required>
 
-        <small>Password must contain at least 12 characters.</small>
+            <small>Password must contain at least 12 characters.</small>
 
-        <!-- Staff Hire Date -->
-<label for="hire_date">Hire Date</label>
+            <!-- Staff Hire Date -->
+            <label for="hire_date">Hire Date</label>
 
-<input type="date"
-       id="hire_date"
-       name="hire_date"
-       max="<?= date("Y-m-d") ?>"
-       required>
+            <input type="date"
+                id="hire_date"
+                name="hire_date"
+                max="<?= date("Y-m-d") ?>"
+                required>
 
 
-        <label for="role">Staff Role</label>
+            <label for="role">Staff Role</label>
 
-        <select name="role" id="role" required>
-            <option value="broker">Broker</option>
-            <option value="supervisor">Broker Supervisor</option>
-        </select>
+            <select name="role" id="role" required>
+                <option value="broker">Broker</option>
+                <option value="supervisor">Broker Supervisor</option>
+            </select>
 
-        <button type="submit" class="admin-submit-btn">
-            Create Account
-        </button>
+            <button type="submit" class="admin-submit-btn">
+                Create Account
+            </button>
 
-    </form>
+        </form>
 
-    <a href="dashboard.php" class="admin-back-btn">
-        Back to Dashboard
-    </a>
+        <a href="dashboard.php" class="admin-back-btn">
+            Back to Dashboard
+        </a>
 
-</main>
+    </main>
 
 </body>
+
 </html>

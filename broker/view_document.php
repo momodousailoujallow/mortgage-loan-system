@@ -19,11 +19,15 @@ if (empty($_SESSION["csrf_token"])) {
 }
 
 $applicationId = filter_input(
-    INPUT_GET, "id", FILTER_VALIDATE_INT
+    INPUT_GET,
+    "id",
+    FILTER_VALIDATE_INT
 );
 
 $documentNumber = filter_input(
-    INPUT_GET, "document", FILTER_VALIDATE_INT
+    INPUT_GET,
+    "document",
+    FILTER_VALIDATE_INT
 );
 
 $mode = $_GET["mode"] ?? "preview";
@@ -40,7 +44,8 @@ if (
     exit("Invalid document request.");
 }
 
-function e($value) {
+function e($value)
+{
     return htmlspecialchars(
         (string)($value ?? ""),
         ENT_QUOTES,
@@ -102,7 +107,7 @@ try {
 
     // Locate the file in private storage
     $storageDir = dirname(__DIR__, 3) .
-                  "/private/mortgage-documents";
+        "/private/mortgage-documents";
 
     $filePath = $storageDir . "/" . $document["storage_key"];
 
@@ -120,7 +125,7 @@ try {
     if ($mode === "inline" || $mode === "download") {
 
         $fileName = "application-" . $applicationId .
-                    "-document-" . $documentNumber . ".pdf";
+            "-document-" . $documentNumber . ".pdf";
 
         $disposition = $mode === "download"
             ? "attachment"
@@ -132,13 +137,12 @@ try {
 
         header(
             'Content-Disposition: ' . $disposition .
-            '; filename="' . $fileName . '"'
+                '; filename="' . $fileName . '"'
         );
 
         readfile($filePath);
         exit;
     }
-
 } catch (PDOException $e) {
     error_log($e->getMessage());
     http_response_code(500);
@@ -149,6 +153,7 @@ try {
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -160,133 +165,134 @@ try {
 
 <body class="broker-table-page">
 
-<main class="broker-table-card">
+    <main class="broker-table-card">
 
-    <h2>
-        <?= e($document["document_type"]) ?> - Document Preview
-    </h2>
+        <h2>
+            <?= e($document["document_type"]) ?> - Document Preview
+        </h2>
 
-    <!-- Document information -->
-    <section class="broker-app-section">
+        <!-- Document information -->
+        <section class="broker-app-section">
 
-        <p>
-            <strong>Application:</strong>
-            #<?= (int)$applicationId ?>
-        </p>
+            <p>
+                <strong>Application:</strong>
+                #<?= (int)$applicationId ?>
+            </p>
 
-        <p>
-            <strong>Document Number:</strong>
-            <?= (int)$documentNumber ?>
-        </p>
+            <p>
+                <strong>Document Number:</strong>
+                <?= (int)$documentNumber ?>
+            </p>
 
-        <p>
-            <strong>Status:</strong>
-            <?= e($document["status"]) ?>
-        </p>
+            <p>
+                <strong>Status:</strong>
+                <?= e($document["status"]) ?>
+            </p>
 
-        <!-- Download the document -->
-        <a class="broker-download-btn"
-           href="view_document.php?id=<?= (int)$applicationId ?>&amp;document=<?= (int)$documentNumber ?>&amp;mode=download">
+            <!-- Download the document -->
+            <a class="broker-download-btn"
+                href="view_document.php?id=<?= (int)$applicationId ?>&amp;document=<?= (int)$documentNumber ?>&amp;mode=download">
 
-            Download PDF
+                Download PDF
 
-        </a>
-
-    </section>
-
-    <!-- Display PDF inside the application -->
-    <iframe
-        src="view_document.php?id=<?= (int)$applicationId ?>&amp;document=<?= (int)$documentNumber ?>&amp;mode=inline"
-        title="Application document preview"
-        class="broker-document-preview">
-    </iframe>
-
-    <!-- Only the assigned broker can review documents -->
-    <?php if (
-        $document["status"] === "Received" &&
-        (int)$document["broker_id"] === $brokerId &&
-        in_array(
-            $document["application_status"],
-            ["Submitted", "Pending", "Under Review"],
-            true
-        )
-    ): ?>
-
-        <section class="broker-document-section">
-
-            <h3>Review Document</h3>
-
-            <p>Review the uploaded document and record your decision.</p>
-
-            <form action="review_document.php"
-                  method="post"
-                  class="broker-form broker-review-form"
-                  onsubmit="return confirm('Submit document review?');">
-
-                <!-- Security token -->
-                <input type="hidden"
-                       name="csrf_token"
-                       value="<?= e($_SESSION["csrf_token"]) ?>">
-
-                <!-- Document information -->
-                <input type="hidden"
-                       name="application_id"
-                       value="<?= (int)$applicationId ?>">
-
-                <input type="hidden"
-                       name="document_number"
-                       value="<?= (int)$documentNumber ?>">
-
-                <input type="hidden"
-                       name="storage_key"
-                       value="<?= e($document["storage_key"]) ?>">
-
-                <!-- Document decision -->
-                <label for="decision">Document Decision</label>
-
-                <select name="decision" id="decision" required>
-
-                    <option value="">Select Decision</option>
-
-                    <option value="Verified">Verify Document</option>
-
-                    <option value="Rejected">Reject Document</option>
-
-                </select>
-
-                <!-- Review notes -->
-                <label for="notes">Review Notes</label>
-
-                <textarea name="notes"
-                          id="notes"
-                          rows="4"
-                          maxlength="200"
-                          placeholder="Provide a reason if rejecting the document"></textarea>
-
-                <button type="submit" class="broker-submit-btn">
-                    Submit Review
-                </button>
-
-            </form>
+            </a>
 
         </section>
 
-    <?php endif; ?>
+        <!-- Display PDF inside the application -->
+        <iframe
+            src="view_document.php?id=<?= (int)$applicationId ?>&amp;document=<?= (int)$documentNumber ?>&amp;mode=inline"
+            title="Application document preview"
+            class="broker-document-preview">
+        </iframe>
 
-    <!-- Page navigation -->
-    <div class="broker-table-actions">
+        <!-- Only the assigned broker can review documents -->
+        <?php if (
+            $document["status"] === "Received" &&
+            (int)$document["broker_id"] === $brokerId &&
+            in_array(
+                $document["application_status"],
+                ["Submitted", "Pending", "Under Review"],
+                true
+            )
+        ): ?>
 
-        <a href="application_documents.php?id=<?= (int)$applicationId ?>">
-            Back to Documents
-        </a>
+            <section class="broker-document-section">
 
-        <a href="view_application.php?id=<?= (int)$applicationId ?>">
-            Back to Application
-        </a>
+                <h3>Review Document</h3>
 
-    </div>
+                <p>Review the uploaded document and record your decision.</p>
 
-</main>
+                <form action="review_document.php"
+                    method="post"
+                    class="broker-form broker-review-form"
+                    onsubmit="return confirm('Submit document review?');">
+
+                    <!-- Security token -->
+                    <input type="hidden"
+                        name="csrf_token"
+                        value="<?= e($_SESSION["csrf_token"]) ?>">
+
+                    <!-- Document information -->
+                    <input type="hidden"
+                        name="application_id"
+                        value="<?= (int)$applicationId ?>">
+
+                    <input type="hidden"
+                        name="document_number"
+                        value="<?= (int)$documentNumber ?>">
+
+                    <input type="hidden"
+                        name="storage_key"
+                        value="<?= e($document["storage_key"]) ?>">
+
+                    <!-- Document decision -->
+                    <label for="decision">Document Decision</label>
+
+                    <select name="decision" id="decision" required>
+
+                        <option value="">Select Decision</option>
+
+                        <option value="Verified">Verify Document</option>
+
+                        <option value="Rejected">Reject Document</option>
+
+                    </select>
+
+                    <!-- Review notes -->
+                    <label for="notes">Review Notes</label>
+
+                    <textarea name="notes"
+                        id="notes"
+                        rows="4"
+                        maxlength="200"
+                        placeholder="Provide a reason if rejecting the document"></textarea>
+
+                    <button type="submit" class="broker-submit-btn">
+                        Submit Review
+                    </button>
+
+                </form>
+
+            </section>
+
+        <?php endif; ?>
+
+        <!-- Page navigation -->
+        <div class="broker-table-actions">
+
+            <a href="application_documents.php?id=<?= (int)$applicationId ?>">
+                Back to Documents
+            </a>
+
+            <a href="view_application.php?id=<?= (int)$applicationId ?>">
+                Back to Application
+            </a>
+
+        </div>
+
+    </main>
 
 </body>
+
 </html>

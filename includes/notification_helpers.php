@@ -1,7 +1,8 @@
 <?php
 
 // Send a workflow notification
-function sendWorkflowEmail($email, $firstName, $subject, $message) {
+function sendWorkflowEmail($email, $firstName, $subject, $message)
+{
 
     try {
 
@@ -32,7 +33,6 @@ function sendWorkflowEmail($email, $firstName, $subject, $message) {
         }
 
         return true;
-
     } catch (Throwable $e) {
 
         error_log($e->getMessage());
@@ -77,7 +77,6 @@ function notifyAssignedBroker(
             $subject,
             $message
         );
-
     } catch (Throwable $e) {
 
         error_log($e->getMessage());
@@ -138,7 +137,6 @@ function notifyApplicationBorrowers(
         }
 
         return $allSent;
-
     } catch (Throwable $e) {
 
         error_log($e->getMessage());

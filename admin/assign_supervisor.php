@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -47,11 +46,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     // Validate the security token
     if (!hash_equals($_SESSION["csrf_token"], $_POST["csrf_token"] ?? "")) {
         $errors[] = "Invalid form submission.";
-    }
-    elseif (!$brokerId || !$supervisorId) {
+    } elseif (!$brokerId || !$supervisorId) {
         $errors[] = "Please select a broker and supervisor.";
-    }
-    else {
+    } else {
         try {
             // Assign only a valid supervisor to a regular broker
             $sql = "UPDATE mortgage_app.broker
@@ -79,7 +76,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             }
 
             $errors[] = "Assignment failed. Check the selected accounts.";
-
         } catch (PDOException $e) {
             error_log($e->getMessage());
             $errors[] = "Unable to assign supervisor.";
@@ -91,10 +87,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+        content="width=device-width, initial-scale=1.0">
 
     <title>Assign Supervisor | SailouMortgage</title>
 
@@ -103,95 +100,96 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 <body class="admin-form-page">
 
-<main class="admin-form-card">
+    <main class="admin-form-card">
 
-    <h1>Assign Supervisor</h1>
+        <h1>Assign Supervisor</h1>
 
-    <p>Select a broker and assign them to a supervisor.</p>
+        <p>Select a broker and assign them to a supervisor.</p>
 
-    <!-- Display errors -->
-    <?php foreach ($errors as $error): ?>
+        <!-- Display errors -->
+        <?php foreach ($errors as $error): ?>
 
-        <p class="admin-error">
-            <?= htmlspecialchars($error, ENT_QUOTES, "UTF-8") ?>
-        </p>
+            <p class="admin-error">
+                <?= htmlspecialchars($error, ENT_QUOTES, "UTF-8") ?>
+            </p>
 
-    <?php endforeach; ?>
+        <?php endforeach; ?>
 
-    <!-- Display success message -->
-    <?php if ($success): ?>
+        <!-- Display success message -->
+        <?php if ($success): ?>
 
-        <p class="admin-success">
-            Supervisor assigned successfully!
-        </p>
+            <p class="admin-success">
+                Supervisor assigned successfully!
+            </p>
 
-    <?php endif; ?>
+        <?php endif; ?>
 
-    <form method="post" class="admin-form admin-supervisor-form">
+        <form method="post" class="admin-form admin-supervisor-form">
 
-        <!-- Security token -->
-        <input type="hidden" name="csrf_token"
-               value="<?= htmlspecialchars($_SESSION["csrf_token"], ENT_QUOTES, "UTF-8") ?>">
+            <!-- Security token -->
+            <input type="hidden" name="csrf_token"
+                value="<?= htmlspecialchars($_SESSION["csrf_token"], ENT_QUOTES, "UTF-8") ?>">
 
-        <!-- Select a broker -->
-        <label for="broker_id">Select Broker</label>
+            <!-- Select a broker -->
+            <label for="broker_id">Select Broker</label>
 
-        <select name="broker_id" id="broker_id" required>
+            <select name="broker_id" id="broker_id" required>
 
-            <option value="">Choose Broker</option>
+                <option value="">Choose Broker</option>
 
-            <?php foreach ($brokers as $broker): ?>
+                <?php foreach ($brokers as $broker): ?>
 
-                <option value="<?= (int)$broker["broker_id"] ?>">
+                    <option value="<?= (int)$broker["broker_id"] ?>">
 
-                    <?= htmlspecialchars(
-                        $broker["first_name"] . " " .
-                        $broker["last_name"],
-                        ENT_QUOTES,
-                        "UTF-8"
-                    ) ?>
+                        <?= htmlspecialchars(
+                            $broker["first_name"] . " " .
+                                $broker["last_name"],
+                            ENT_QUOTES,
+                            "UTF-8"
+                        ) ?>
 
-                </option>
+                    </option>
 
-            <?php endforeach; ?>
+                <?php endforeach; ?>
 
-        </select>
+            </select>
 
-        <!-- Select a supervisor -->
-        <label for="supervisor_id">Select Supervisor</label>
+            <!-- Select a supervisor -->
+            <label for="supervisor_id">Select Supervisor</label>
 
-        <select name="supervisor_id" id="supervisor_id" required>
+            <select name="supervisor_id" id="supervisor_id" required>
 
-            <option value="">Choose Supervisor</option>
+                <option value="">Choose Supervisor</option>
 
-            <?php foreach ($supervisors as $supervisor): ?>
+                <?php foreach ($supervisors as $supervisor): ?>
 
-                <option value="<?= (int)$supervisor["broker_id"] ?>">
+                    <option value="<?= (int)$supervisor["broker_id"] ?>">
 
-                    <?= htmlspecialchars(
-                        $supervisor["first_name"] . " " .
-                        $supervisor["last_name"],
-                        ENT_QUOTES,
-                        "UTF-8"
-                    ) ?>
+                        <?= htmlspecialchars(
+                            $supervisor["first_name"] . " " .
+                                $supervisor["last_name"],
+                            ENT_QUOTES,
+                            "UTF-8"
+                        ) ?>
 
-                </option>
+                    </option>
 
-            <?php endforeach; ?>
+                <?php endforeach; ?>
 
-        </select>
+            </select>
 
-        <button type="submit" class="admin-submit-btn">
-            Assign Supervisor
-        </button>
+            <button type="submit" class="admin-submit-btn">
+                Assign Supervisor
+            </button>
 
-    </form>
+        </form>
 
-    <a href="dashboard.php" class="admin-back-btn">
-        Back to Dashboard
-    </a>
+        <a href="dashboard.php" class="admin-back-btn">
+            Back to Dashboard
+        </a>
 
-</main>
+    </main>
 
 </body>
+
 </html>

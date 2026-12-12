@@ -32,7 +32,8 @@ if (empty($_SESSION["csrf_token"])) {
 $error = "";
 
 // Safely display information
-function e($value) {
+function e($value)
+{
     return htmlspecialchars(
         (string)($value ?? ""),
         ENT_QUOTES,
@@ -195,7 +196,6 @@ try {
             $error = "Select a valid document type.";
 
             $pdo->rollBack();
-
         } else {
 
             // Generate the next document number
@@ -272,7 +272,6 @@ try {
                     $subject,
                     $message
                 );
-
             } catch (Throwable $emailError) {
 
                 error_log($emailError->getMessage());
@@ -286,7 +285,6 @@ try {
 
                 $_SESSION["document_success"] .=
                     " Email notification sent.";
-
             } else {
 
                 $_SESSION["document_success"] .=
@@ -295,7 +293,7 @@ try {
 
             header(
                 "Location: application_documents.php?id=" .
-                $applicationId
+                    $applicationId
             );
 
             exit;
@@ -328,7 +326,6 @@ try {
     ]);
 
     $documents = $stmt->fetchAll();
-
 } catch (PDOException $e) {
 
     if (isset($pdo) && $pdo->inTransaction()) {
@@ -349,7 +346,7 @@ try {
     <meta charset="UTF-8">
 
     <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+        content="width=device-width, initial-scale=1.0">
 
     <title>Application Documents | SailouMortgage</title>
 
@@ -358,200 +355,201 @@ try {
 
 <body class="broker-table-page">
 
-<main class="broker-table-card">
+    <main class="broker-table-card">
 
-    <h2>Documents for Application #<?= (int)$applicationId ?></h2>
+        <h2>Documents for Application #<?= (int)$applicationId ?></h2>
 
-    <p>Request, view and manage mortgage application documents.</p>
+        <p>Request, view and manage mortgage application documents.</p>
 
-    <!-- Display success message -->
-    <?php if (isset($_SESSION["document_success"])): ?>
+        <!-- Display success message -->
+        <?php if (isset($_SESSION["document_success"])): ?>
 
-        <p class="broker-success">
-            <?= e($_SESSION["document_success"]) ?>
-        </p>
+            <p class="broker-success">
+                <?= e($_SESSION["document_success"]) ?>
+            </p>
 
-        <?php unset($_SESSION["document_success"]); ?>
+            <?php unset($_SESSION["document_success"]); ?>
 
-    <?php endif; ?>
+        <?php endif; ?>
 
-    <!-- Display errors -->
-    <?php if ($error): ?>
+        <!-- Display errors -->
+        <?php if ($error): ?>
 
-        <p class="broker-error"><?= e($error) ?></p>
+            <p class="broker-error"><?= e($error) ?></p>
 
-    <?php endif; ?>
+        <?php endif; ?>
 
-    <!-- Request a document -->
-    <?php if ($canRequest): ?>
+        <!-- Request a document -->
+        <?php if ($canRequest): ?>
 
-        <section class="broker-document-section">
+            <section class="broker-document-section">
 
-            <h3>Request a Document</h3>
+                <h3>Request a Document</h3>
 
-            <p>Select a borrower and the required document.</p>
+                <p>Select a borrower and the required document.</p>
 
-            <form method="post"
-                  class="broker-form broker-document-form">
+                <form method="post"
+                    class="broker-form broker-document-form">
 
-                <input type="hidden"
-                       name="csrf_token"
-                       value="<?= e($_SESSION["csrf_token"]) ?>">
+                    <input type="hidden"
+                        name="csrf_token"
+                        value="<?= e($_SESSION["csrf_token"]) ?>">
 
-                <!-- Select the borrower -->
-                <label for="borrower_id">
-                    Request Document From
-                </label>
+                    <!-- Select the borrower -->
+                    <label for="borrower_id">
+                        Request Document From
+                    </label>
 
-                <select id="borrower_id"
+                    <select id="borrower_id"
                         name="borrower_id"
                         required>
 
-                    <option value="">Select Borrower</option>
+                        <option value="">Select Borrower</option>
 
-                    <?php foreach ($applicationBorrowers as $borrower): ?>
+                        <?php foreach ($applicationBorrowers as $borrower): ?>
 
-                        <option value="<?= (int)$borrower["borrower_id"] ?>">
+                            <option value="<?= (int)$borrower["borrower_id"] ?>">
 
-                            <?= e(
-                                $borrower["first_name"] . " " .
-                                $borrower["last_name"]
-                            ) ?>
+                                <?= e(
+                                    $borrower["first_name"] . " " .
+                                        $borrower["last_name"]
+                                ) ?>
 
-                            - <?= e($borrower["borrower_role"]) ?>
+                                - <?= e($borrower["borrower_role"]) ?>
 
-                        </option>
+                            </option>
 
-                    <?php endforeach; ?>
+                        <?php endforeach; ?>
 
-                </select>
+                    </select>
 
-                <!-- Select document type -->
-                <label for="document_type">
-                    Document Type
-                </label>
+                    <!-- Select document type -->
+                    <label for="document_type">
+                        Document Type
+                    </label>
 
-                <select name="document_type"
+                    <select name="document_type"
                         id="document_type"
                         required>
 
-                    <option value="">Select Document Type</option>
+                        <option value="">Select Document Type</option>
 
-                    <?php foreach ($documentTypes as $type): ?>
+                        <?php foreach ($documentTypes as $type): ?>
 
-                        <option value="<?= e($type["document_type"]) ?>">
+                            <option value="<?= e($type["document_type"]) ?>">
 
-                            <?= e($type["document_type"]) ?>
+                                <?= e($type["document_type"]) ?>
 
-                        </option>
+                            </option>
+
+                        <?php endforeach; ?>
+
+                    </select>
+
+                    <button type="submit" class="broker-submit-btn">
+                        Request Document
+                    </button>
+
+                </form>
+
+            </section>
+
+        <?php endif; ?>
+
+        <h3>Application Documents</h3>
+
+        <?php if (empty($documents)): ?>
+
+            <p>No documents have been requested yet.</p>
+
+        <?php else: ?>
+
+            <div class="broker-table-wrapper">
+
+                <table class="broker-table broker-document-table">
+
+                    <tr>
+                        <th>Document Number</th>
+                        <th>Document Type</th>
+                        <th>Borrower</th>
+                        <th>Status</th>
+                        <th>Upload Date</th>
+                        <th>Notes</th>
+                        <th>Action</th>
+                    </tr>
+
+                    <?php foreach ($documents as $document): ?>
+
+                        <tr>
+
+                            <td><?= e($document["document_number"]) ?></td>
+
+                            <td><?= e($document["document_type"]) ?></td>
+
+                            <td>
+                                <?= e(
+                                    $document["first_name"] . " " .
+                                        $document["last_name"]
+                                ) ?>
+                            </td>
+
+                            <td><?= e($document["status"]) ?></td>
+
+                            <td>
+                                <?= e($document["upload_date"] ?? "Not uploaded") ?>
+                            </td>
+
+                            <td><?= e($document["notes"] ?? "") ?></td>
+
+                            <td>
+
+                                <?php if (!empty($document["storage_key"])): ?>
+
+                                    <div class="broker-document-actions">
+
+                                        <a href="view_document.php?id=<?= (int)$applicationId ?>&amp;document=<?= (int)$document["document_number"] ?>">
+                                            View
+                                        </a>
+
+                                        <a href="view_document.php?id=<?= (int)$applicationId ?>&amp;document=<?= (int)$document["document_number"] ?>&amp;mode=download">
+                                            Download
+                                        </a>
+
+                                    </div>
+
+                                <?php else: ?>
+
+                                    Awaiting Upload
+
+                                <?php endif; ?>
+
+                            </td>
+
+                        </tr>
 
                     <?php endforeach; ?>
 
-                </select>
+                </table>
 
-                <button type="submit" class="broker-submit-btn">
-                    Request Document
-                </button>
+            </div>
 
-            </form>
+        <?php endif; ?>
 
-        </section>
+        <!-- Page navigation -->
+        <div class="broker-table-actions">
 
-    <?php endif; ?>
+            <a href="view_application.php?id=<?= (int)$applicationId ?>">
+                Back to Application
+            </a>
 
-    <h3>Application Documents</h3>
-
-    <?php if (empty($documents)): ?>
-
-        <p>No documents have been requested yet.</p>
-
-    <?php else: ?>
-
-        <div class="broker-table-wrapper">
-
-            <table class="broker-table broker-document-table">
-
-                <tr>
-                    <th>Document Number</th>
-                    <th>Document Type</th>
-                    <th>Borrower</th>
-                    <th>Status</th>
-                    <th>Upload Date</th>
-                    <th>Notes</th>
-                    <th>Action</th>
-                </tr>
-
-                <?php foreach ($documents as $document): ?>
-
-                    <tr>
-
-                        <td><?= e($document["document_number"]) ?></td>
-
-                        <td><?= e($document["document_type"]) ?></td>
-
-                        <td>
-                            <?= e(
-                                $document["first_name"] . " " .
-                                $document["last_name"]
-                            ) ?>
-                        </td>
-
-                        <td><?= e($document["status"]) ?></td>
-
-                        <td>
-                            <?= e($document["upload_date"] ?? "Not uploaded") ?>
-                        </td>
-
-                        <td><?= e($document["notes"] ?? "") ?></td>
-
-                        <td>
-
-                            <?php if (!empty($document["storage_key"])): ?>
-
-                                <div class="broker-document-actions">
-
-                                    <a href="view_document.php?id=<?= (int)$applicationId ?>&amp;document=<?= (int)$document["document_number"] ?>">
-                                        View
-                                    </a>
-
-                                    <a href="view_document.php?id=<?= (int)$applicationId ?>&amp;document=<?= (int)$document["document_number"] ?>&amp;mode=download">
-                                        Download
-                                    </a>
-
-                                </div>
-
-                            <?php else: ?>
-
-                                Awaiting Upload
-
-                            <?php endif; ?>
-
-                        </td>
-
-                    </tr>
-
-                <?php endforeach; ?>
-
-            </table>
+            <a href="dashboard.php">
+                Back to Dashboard
+            </a>
 
         </div>
 
-    <?php endif; ?>
-
-    <!-- Page navigation -->
-    <div class="broker-table-actions">
-
-        <a href="view_application.php?id=<?= (int)$applicationId ?>">
-            Back to Application
-        </a>
-
-        <a href="dashboard.php">
-            Back to Dashboard
-        </a>
-
-    </div>
-
-</main>
+    </main>
 
 </body>
+
 </html>

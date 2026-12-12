@@ -33,7 +33,8 @@ $storageDir = dirname(__DIR__, 3) . "/private/mortgage-documents";
 $newPath = null;
 
 // Escape displayed information
-function e($value) {
+function e($value)
+{
     return htmlspecialchars(
         (string)($value ?? ""),
         ENT_QUOTES,
@@ -224,7 +225,7 @@ try {
 
         header(
             "Location: application_documents.php?id=" .
-            $applicationId
+                $applicationId
         );
 
         exit;
@@ -252,7 +253,6 @@ try {
     ]);
 
     $documents = $stmt->fetchAll();
-
 } catch (Throwable $e) {
 
     if (isset($pdo) && $pdo->inTransaction()) {
@@ -286,125 +286,126 @@ try {
 
 <body class="borrower-table-page">
 
-<main class="borrower-table-card">
+    <main class="borrower-table-card">
 
-    <h2>Documents for Application #<?= (int)$applicationId ?></h2>
+        <h2>Documents for Application #<?= (int)$applicationId ?></h2>
 
-    <p>Upload documents requested by your mortgage broker.</p>
+        <p>Upload documents requested by your mortgage broker.</p>
 
-    <!-- Display upload confirmation -->
-    <?php if (isset($_SESSION["upload_success"])): ?>
+        <!-- Display upload confirmation -->
+        <?php if (isset($_SESSION["upload_success"])): ?>
 
-        <p class="borrower-success">
-            <?= e($_SESSION["upload_success"]) ?>
-        </p>
+            <p class="borrower-success">
+                <?= e($_SESSION["upload_success"]) ?>
+            </p>
 
-        <?php unset($_SESSION["upload_success"]); ?>
+            <?php unset($_SESSION["upload_success"]); ?>
 
-    <?php endif; ?>
+        <?php endif; ?>
 
-    <?php if (empty($documents)): ?>
+        <?php if (empty($documents)): ?>
 
-        <p>No documents have been requested from you yet.</p>
+            <p>No documents have been requested from you yet.</p>
 
-    <?php else: ?>
+        <?php else: ?>
 
-        <div class="borrower-table-wrapper">
+            <div class="borrower-table-wrapper">
 
-            <table class="borrower-table borrower-document-table">
-
-                <tr>
-                    <th>Document Number</th>
-                    <th>Document Type</th>
-                    <th>Status</th>
-                    <th>Upload Date</th>
-                    <th>Broker Notes</th>
-                    <th>Action</th>
-                </tr>
-
-                <?php foreach ($documents as $document): ?>
+                <table class="borrower-table borrower-document-table">
 
                     <tr>
-
-                        <td><?= e($document["document_number"]) ?></td>
-
-                        <td><?= e($document["document_type"]) ?></td>
-
-                        <td><?= e($document["status"]) ?></td>
-
-                        <td>
-                            <?= e($document["upload_date"] ?? "Not uploaded") ?>
-                        </td>
-
-                        <td><?= e($document["notes"] ?? "") ?></td>
-
-                        <td>
-
-                            <?php if (
-                                $canUpload &&
-                                in_array(
-                                    $document["status"],
-                                    ["Requested", "Rejected"],
-                                    true
-                                )
-                            ): ?>
-
-                                <!-- Document upload form -->
-                                <form method="post"
-                                      enctype="multipart/form-data"
-                                      class="borrower-form borrower-upload-form">
-
-                                    <input type="hidden"
-                                           name="csrf_token"
-                                           value="<?= e($_SESSION["csrf_token"]) ?>">
-
-                                    <input type="hidden"
-                                           name="document_number"
-                                           value="<?= (int)$document["document_number"] ?>">
-
-                                    <input type="file"
-                                           name="document"
-                                           accept="application/pdf"
-                                           aria-label="Select PDF document"
-                                           required>
-
-                                    <button type="submit"
-                                            class="borrower-submit-btn">
-
-                                        Upload PDF
-
-                                    </button>
-
-                                </form>
-
-                            <?php else: ?>
-
-                                <?= e($document["status"]) ?>
-
-                            <?php endif; ?>
-
-                        </td>
-
+                        <th>Document Number</th>
+                        <th>Document Type</th>
+                        <th>Status</th>
+                        <th>Upload Date</th>
+                        <th>Broker Notes</th>
+                        <th>Action</th>
                     </tr>
 
-                <?php endforeach; ?>
+                    <?php foreach ($documents as $document): ?>
 
-            </table>
+                        <tr>
+
+                            <td><?= e($document["document_number"]) ?></td>
+
+                            <td><?= e($document["document_type"]) ?></td>
+
+                            <td><?= e($document["status"]) ?></td>
+
+                            <td>
+                                <?= e($document["upload_date"] ?? "Not uploaded") ?>
+                            </td>
+
+                            <td><?= e($document["notes"] ?? "") ?></td>
+
+                            <td>
+
+                                <?php if (
+                                    $canUpload &&
+                                    in_array(
+                                        $document["status"],
+                                        ["Requested", "Rejected"],
+                                        true
+                                    )
+                                ): ?>
+
+                                    <!-- Document upload form -->
+                                    <form method="post"
+                                        enctype="multipart/form-data"
+                                        class="borrower-form borrower-upload-form">
+
+                                        <input type="hidden"
+                                            name="csrf_token"
+                                            value="<?= e($_SESSION["csrf_token"]) ?>">
+
+                                        <input type="hidden"
+                                            name="document_number"
+                                            value="<?= (int)$document["document_number"] ?>">
+
+                                        <input type="file"
+                                            name="document"
+                                            accept="application/pdf"
+                                            aria-label="Select PDF document"
+                                            required>
+
+                                        <button type="submit"
+                                            class="borrower-submit-btn">
+
+                                            Upload PDF
+
+                                        </button>
+
+                                    </form>
+
+                                <?php else: ?>
+
+                                    <?= e($document["status"]) ?>
+
+                                <?php endif; ?>
+
+                            </td>
+
+                        </tr>
+
+                    <?php endforeach; ?>
+
+                </table>
+
+            </div>
+
+        <?php endif; ?>
+
+        <!-- Page navigation -->
+        <div class="borrower-page-actions">
+
+            <a href="my_applications.php">Back to My Applications</a>
+
+            <a href="dashboard.php">Back to Dashboard</a>
 
         </div>
 
-    <?php endif; ?>
-
-    <!-- Page navigation -->
-    <div class="borrower-page-actions">
-
-        <a href="my_applications.php">Back to My Applications</a>
-
-        <a href="dashboard.php">Back to Dashboard</a>
-
-    </div>
-
-</main>
+    </main>
 
 </body>
+
 </html>

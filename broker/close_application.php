@@ -95,51 +95,47 @@ try {
     // Check whether the application was closed
     if (!$stmt->fetchColumn()) {
         http_response_code(409);
-        exit(
-            "Unable to close application. Check its status, "
-            . "assigned broker, selected quote and documents."
-        );
+        exit("Unable to close application. Check its status, "
+            . "assigned broker, selected quote and documents.");
     }
 
 
     $stmt->closeCursor();
 
-require_once __DIR__ . "/../includes/notification_helpers.php";
+    require_once __DIR__ . "/../includes/notification_helpers.php";
 
-// Notify borrowers that the application has closed
-$emailSent = notifyApplicationBorrowers(
-    $pdo,
-    $applicationId,
-    "Application Completed",
+    // Notify borrowers that the application has closed
+    $emailSent = notifyApplicationBorrowers(
+        $pdo,
+        $applicationId,
+        "Application Completed",
 
-    "Your mortgage application #" . $applicationId
-    . " has been closed in our system.\n\n"
+        "Your mortgage application #" . $applicationId
+            . " has been closed in our system.\n\n"
 
-    . "Please log in to your SailouMortgage account "
-    . "to review your application details.\n\n"
+            . "Please log in to your SailouMortgage account "
+            . "to review your application details.\n\n"
 
-    . "Thank you for choosing SailouMortgage."
-);
+            . "Thank you for choosing SailouMortgage."
+    );
 
-// Store the success message
-$_SESSION["application_status_message"] =
-    "Application closed successfully!";
+    // Store the success message
+    $_SESSION["application_status_message"] =
+        "Application closed successfully!";
 
-if ($emailSent) {
+    if ($emailSent) {
 
-    $_SESSION["application_status_message"] .=
-        " Email notification sent.";
+        $_SESSION["application_status_message"] .=
+            " Email notification sent.";
+    } else {
 
-} else {
-
-    $_SESSION["application_status_message"] .=
-        " One or more email notifications could not be sent.";
-}
+        $_SESSION["application_status_message"] .=
+            " One or more email notifications could not be sent.";
+    }
 
     // Return to the application page
     header("Location: view_application.php?id=" . $applicationId);
     exit;
-
 } catch (PDOException $e) {
 
     error_log($e->getMessage());
@@ -147,4 +143,3 @@ if ($emailSent) {
     http_response_code(500);
     exit("Unable to close the application.");
 }
-?>

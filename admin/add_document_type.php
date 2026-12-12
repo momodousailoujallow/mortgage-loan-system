@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -86,7 +85,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             // Clear the form after saving
             $documentType = "";
             $description = "";
-
         } catch (PDOException $e) {
 
             // Document types must be unique
@@ -101,7 +99,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 }
 
 // Escape values before displaying them
-function e($value) {
+function e($value)
+{
     return htmlspecialchars(
         (string)$value,
         ENT_QUOTES,
@@ -111,6 +110,7 @@ function e($value) {
 ?>
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -122,74 +122,75 @@ function e($value) {
 
 <body class="admin-form-page">
 
-<main class="admin-form-card">
+    <main class="admin-form-card">
 
-    <h2>Add Document Type</h2>
+        <h2>Add Document Type</h2>
 
-    <p>Register a document type required for mortgage applications.</p>
+        <p>Register a document type required for mortgage applications.</p>
 
-    <!-- Display validation errors -->
-    <?php foreach ($errors as $error): ?>
+        <!-- Display validation errors -->
+        <?php foreach ($errors as $error): ?>
 
-        <p class="admin-error"><?= e($error) ?></p>
+            <p class="admin-error"><?= e($error) ?></p>
 
-    <?php endforeach; ?>
+        <?php endforeach; ?>
 
-    <!-- Display success message -->
-    <?php if ($success): ?>
+        <!-- Display success message -->
+        <?php if ($success): ?>
 
-        <p class="admin-success"><?= e($success) ?></p>
+            <p class="admin-success"><?= e($success) ?></p>
 
-    <?php endif; ?>
+        <?php endif; ?>
 
-    <!-- Document type form -->
-    <form method="post" class="admin-form admin-document-form">
+        <!-- Document type form -->
+        <form method="post" class="admin-form admin-document-form">
 
-        <!-- Security token -->
-        <input type="hidden"
-               name="csrf_token"
-               value="<?= e($_SESSION["csrf_token"]) ?>">
+            <!-- Security token -->
+            <input type="hidden"
+                name="csrf_token"
+                value="<?= e($_SESSION["csrf_token"]) ?>">
 
-        <!-- Document type -->
-        <label for="document_type">Document Type</label>
+            <!-- Document type -->
+            <label for="document_type">Document Type</label>
 
-        <input type="text"
-               id="document_type"
-               name="document_type"
-               maxlength="50"
-               placeholder="W2, ID, BANK"
-               value="<?= e($documentType) ?>"
-               required>
+            <input type="text"
+                id="document_type"
+                name="document_type"
+                maxlength="50"
+                placeholder="W2, ID, BANK"
+                value="<?= e($documentType) ?>"
+                required>
 
-        <!-- Document description -->
-        <label for="description">Description</label>
+            <!-- Document description -->
+            <label for="description">Description</label>
 
-        <input type="text"
-               id="description"
-               name="description"
-               maxlength="255"
-               placeholder="Description of the required document"
-               value="<?= e($description) ?>"
-               required>
+            <input type="text"
+                id="description"
+                name="description"
+                maxlength="255"
+                placeholder="Description of the required document"
+                value="<?= e($description) ?>"
+                required>
 
-        <button type="submit" class="admin-submit-btn">
-            Add Document Type
-        </button>
+            <button type="submit" class="admin-submit-btn">
+                Add Document Type
+            </button>
 
-    </form>
+        </form>
 
-    <!-- Page navigation -->
-    <p>
-        <a href="view_document_types.php" class="admin-back-btn">
-            View Document Types
+        <!-- Page navigation -->
+        <p>
+            <a href="view_document_types.php" class="admin-back-btn">
+                View Document Types
+            </a>
+        </p>
+
+        <a href="dashboard.php" class="admin-back-btn">
+            Back to Dashboard
         </a>
-    </p>
 
-    <a href="dashboard.php" class="admin-back-btn">
-        Back to Dashboard
-    </a>
-
-</main>
+    </main>
 
 </body>
+
 </html>

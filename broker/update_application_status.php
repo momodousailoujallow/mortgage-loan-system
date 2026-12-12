@@ -85,43 +85,40 @@ try {
         exit("Application unavailable or its status has changed.");
     }
 
-   require_once __DIR__ . "/../includes/notification_helpers.php";
+    require_once __DIR__ . "/../includes/notification_helpers.php";
 
-// Notify borrowers about the application status change
-$emailSent = notifyApplicationBorrowers(
-    $pdo,
-    $applicationId,
-    "Application Status Updated",
+    // Notify borrowers about the application status change
+    $emailSent = notifyApplicationBorrowers(
+        $pdo,
+        $applicationId,
+        "Application Status Updated",
 
-    "The status of your mortgage application #"
-    . $applicationId . " has changed.\n\n"
+        "The status of your mortgage application #"
+            . $applicationId . " has changed.\n\n"
 
-    . "Please log in to your SailouMortgage account "
-    . "to view the updated status and any required actions."
-);
+            . "Please log in to your SailouMortgage account "
+            . "to view the updated status and any required actions."
+    );
 
-// Store the success message
-$_SESSION["application_status_message"] =
-    "Application status updated successfully!";
+    // Store the success message
+    $_SESSION["application_status_message"] =
+        "Application status updated successfully!";
 
-if ($emailSent) {
+    if ($emailSent) {
 
-    $_SESSION["application_status_message"] .=
-        " Email notification sent.";
+        $_SESSION["application_status_message"] .=
+            " Email notification sent.";
+    } else {
 
-} else {
-
-    $_SESSION["application_status_message"] .=
-        " One or more email notifications could not be sent.";
-}
+        $_SESSION["application_status_message"] .=
+            " One or more email notifications could not be sent.";
+    }
 
     // Return to the application details
     header("Location: view_application.php?id=" . $applicationId);
     exit;
-
 } catch (PDOException $e) {
     error_log($e->getMessage());
     http_response_code(500);
     exit("Unable to update application status.");
 }
-?>

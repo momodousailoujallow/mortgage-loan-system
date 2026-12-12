@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -26,7 +25,8 @@ $applications = [];
 $brokers = [];
 
 // Escape information before displaying it
-function e($value) {
+function e($value)
+{
     return htmlspecialchars(
         (string)($value ?? ""),
         ENT_QUOTES,
@@ -110,51 +110,49 @@ try {
             ]);
 
             // Check whether the assignment succeeded
-// Check whether the assignment succeeded
-if ($stmt->fetchColumn()) {
+            // Check whether the assignment succeeded
+            if ($stmt->fetchColumn()) {
 
-    $stmt->closeCursor();
+                $stmt->closeCursor();
 
-    require_once __DIR__ . "/../includes/notification_helpers.php";
+                require_once __DIR__ . "/../includes/notification_helpers.php";
 
-    // Notify the assigned broker
-    $emailSent = notifyAssignedBroker(
-        $pdo,
-        $brokerId,
-        $supervisorId,
-        "Application Assigned",
+                // Notify the assigned broker
+                $emailSent = notifyAssignedBroker(
+                    $pdo,
+                    $brokerId,
+                    $supervisorId,
+                    "Application Assigned",
 
-        "Your supervisor has assigned mortgage application #"
-        . $applicationId . " to you.\n\n"
-        . "Please log in to your broker dashboard "
-        . "to review the application."
-    );
+                    "Your supervisor has assigned mortgage application #"
+                        . $applicationId . " to you.\n\n"
+                        . "Please log in to your broker dashboard "
+                        . "to review the application."
+                );
 
-    // Store the assignment result
-    $_SESSION["assignment_success"] =
-        "Application assigned successfully!";
+                // Store the assignment result
+                $_SESSION["assignment_success"] =
+                    "Application assigned successfully!";
 
-    // Display the email result
-    if ($emailSent) {
+                // Display the email result
+                if ($emailSent) {
 
-        $_SESSION["assignment_success"] .=
-            " Email notification sent.";
+                    $_SESSION["assignment_success"] .=
+                        " Email notification sent.";
+                } else {
 
-    } else {
+                    $_SESSION["assignment_success"] .=
+                        " However, the email notification could not be sent.";
+                }
 
-        $_SESSION["assignment_success"] .=
-            " However, the email notification could not be sent.";
-    }
+                // Redirect the supervisor
+                header("Location: assign_application.php");
+                exit;
+            } else {
 
-    // Redirect the supervisor
-    header("Location: assign_application.php");
-    exit;
-
-} else {
-
-    $errors[] =
-        "Assignment failed. Check the application and broker.";
-}
+                $errors[] =
+                    "Assignment failed. Check the application and broker.";
+            }
         }
     }
 
@@ -199,7 +197,6 @@ if ($stmt->fetchColumn()) {
     $stmt->execute(["supervisor_id" => $supervisorId]);
 
     $brokers = $stmt->fetchAll();
-
 } catch (PDOException $e) {
     error_log($e->getMessage());
     $errors[] = "Unable to process application assignment.";
@@ -209,6 +206,7 @@ if ($stmt->fetchColumn()) {
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -220,119 +218,120 @@ if ($stmt->fetchColumn()) {
 
 <body class="broker-form-page">
 
-<main class="broker-form-card">
+    <main class="broker-form-card">
 
-    <h2>Assign Application to Broker</h2>
+        <h2>Assign Application to Broker</h2>
 
-    <p>Select an application and a broker from your team.</p>
+        <p>Select an application and a broker from your team.</p>
 
-    <!-- Display errors -->
-    <?php foreach ($errors as $error): ?>
+        <!-- Display errors -->
+        <?php foreach ($errors as $error): ?>
 
-        <p class="broker-error"><?= e($error) ?></p>
+            <p class="broker-error"><?= e($error) ?></p>
 
-    <?php endforeach; ?>
+        <?php endforeach; ?>
 
-    <!-- Display success message -->
-    <?php if ($success): ?>
+        <!-- Display success message -->
+        <?php if ($success): ?>
 
-        <p class="broker-success"><?= e($success) ?></p>
+            <p class="broker-success"><?= e($success) ?></p>
 
-    <?php endif; ?>
+        <?php endif; ?>
 
-    <?php if (empty($applications)): ?>
+        <?php if (empty($applications)): ?>
 
-        <p>No applications available for assignment yet.</p>
+            <p>No applications available for assignment yet.</p>
 
-    <?php elseif (empty($brokers)): ?>
+        <?php elseif (empty($brokers)): ?>
 
-        <p>No brokers are assigned to your team yet.</p>
+            <p>No brokers are assigned to your team yet.</p>
 
-    <?php else: ?>
+        <?php else: ?>
 
-        <!-- Application assignment form -->
-        <form method="post" class="broker-form broker-assign-app-form">
+            <!-- Application assignment form -->
+            <form method="post" class="broker-form broker-assign-app-form">
 
-            <!-- Security token -->
-            <input type="hidden"
-                   name="csrf_token"
-                   value="<?= e($_SESSION["csrf_token"]) ?>">
+                <!-- Security token -->
+                <input type="hidden"
+                    name="csrf_token"
+                    value="<?= e($_SESSION["csrf_token"]) ?>">
 
-            <!-- Select an application -->
-            <label for="application_id">Select Application</label>
+                <!-- Select an application -->
+                <label for="application_id">Select Application</label>
 
-            <select id="application_id"
+                <select id="application_id"
                     name="application_id"
                     required>
 
-                <option value="">Choose Application</option>
+                    <option value="">Choose Application</option>
 
-                <?php foreach ($applications as $application): ?>
+                    <?php foreach ($applications as $application): ?>
 
-                    <?php
-                    $assignedName = trim(
-                        ($application["assigned_first_name"] ?? "") .
-                        " " .
-                        ($application["assigned_last_name"] ?? "")
-                    );
-                    ?>
+                        <?php
+                        $assignedName = trim(
+                            ($application["assigned_first_name"] ?? "") .
+                                " " .
+                                ($application["assigned_last_name"] ?? "")
+                        );
+                        ?>
 
-                    <option value="<?= (int)$application["application_id"] ?>">
+                        <option value="<?= (int)$application["application_id"] ?>">
 
-                        Application #<?= (int)$application["application_id"] ?>
-                        - <?= e($application["application_status"]) ?>
-                        - Currently: <?= e($assignedName ?: "Not assigned") ?>
+                            Application #<?= (int)$application["application_id"] ?>
+                            - <?= e($application["application_status"]) ?>
+                            - Currently: <?= e($assignedName ?: "Not assigned") ?>
 
-                    </option>
+                        </option>
 
-                <?php endforeach; ?>
+                    <?php endforeach; ?>
 
-            </select>
+                </select>
 
-            <!-- Select a broker -->
-            <label for="broker_id">Assign to Broker</label>
+                <!-- Select a broker -->
+                <label for="broker_id">Assign to Broker</label>
 
-            <select id="broker_id"
+                <select id="broker_id"
                     name="broker_id"
                     required>
 
-                <option value="">Choose Broker</option>
+                    <option value="">Choose Broker</option>
 
-                <?php foreach ($brokers as $broker): ?>
+                    <?php foreach ($brokers as $broker): ?>
 
-                    <option value="<?= (int)$broker["broker_id"] ?>">
+                        <option value="<?= (int)$broker["broker_id"] ?>">
 
-                        <?= e(
-                            $broker["first_name"] . " " .
-                            $broker["last_name"]
-                        ) ?>
+                            <?= e(
+                                $broker["first_name"] . " " .
+                                    $broker["last_name"]
+                            ) ?>
 
-                    </option>
+                        </option>
 
-                <?php endforeach; ?>
+                    <?php endforeach; ?>
 
-            </select>
+                </select>
 
-            <button type="submit" class="broker-submit-btn">
-                Assign Application
-            </button>
+                <button type="submit" class="broker-submit-btn">
+                    Assign Application
+                </button>
 
-        </form>
+            </form>
 
-    <?php endif; ?>
+        <?php endif; ?>
 
-    <!-- Page navigation -->
-    <p>
-        <a href="view_applications.php" class="broker-back-btn">
-            View My Applications
+        <!-- Page navigation -->
+        <p>
+            <a href="view_applications.php" class="broker-back-btn">
+                View My Applications
+            </a>
+        </p>
+
+        <a href="dashboard.php" class="broker-back-btn">
+            Back to Dashboard
         </a>
-    </p>
 
-    <a href="dashboard.php" class="broker-back-btn">
-        Back to Dashboard
-    </a>
-
-</main>
+    </main>
 
 </body>
+
 </html>

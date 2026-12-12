@@ -24,7 +24,8 @@ $success = $_SESSION["invitation_response_success"] ?? "";
 unset($_SESSION["invitation_response_success"]);
 
 // Escape displayed information
-function e($value) {
+function e($value)
+{
     return htmlspecialchars(
         (string)($value ?? ""),
         ENT_QUOTES,
@@ -121,7 +122,6 @@ try {
 
                 $errors[] =
                     "Invalid or expired invitation verification code.";
-
             } else {
 
                 // Save the borrower's response
@@ -190,7 +190,6 @@ try {
     ]);
 
     $invitations = $stmt->fetchAll();
-
 } catch (Throwable $e) {
 
     if (isset($pdo) && $pdo->inTransaction()) {
@@ -212,7 +211,7 @@ try {
     <meta charset="UTF-8">
 
     <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+        content="width=device-width, initial-scale=1.0">
 
     <title>My Invitations | SailouMortgage</title>
 
@@ -222,143 +221,144 @@ try {
 
 <body class="borrower-table-page">
 
-<main class="borrower-table-card">
+    <main class="borrower-table-card">
 
-    <h2>My Joint Application Invitations</h2>
+        <h2>My Joint Application Invitations</h2>
 
-    <p>
-        Review invitations to participate in joint mortgage applications.
-    </p>
+        <p>
+            Review invitations to participate in joint mortgage applications.
+        </p>
 
-    <?php foreach ($errors as $error): ?>
+        <?php foreach ($errors as $error): ?>
 
-        <p class="borrower-error"><?= e($error) ?></p>
+            <p class="borrower-error"><?= e($error) ?></p>
 
-    <?php endforeach; ?>
+        <?php endforeach; ?>
 
-    <?php if ($success): ?>
+        <?php if ($success): ?>
 
-        <p class="borrower-success"><?= e($success) ?></p>
+            <p class="borrower-success"><?= e($success) ?></p>
 
-    <?php endif; ?>
+        <?php endif; ?>
 
-    <?php if (empty($invitations)): ?>
+        <?php if (empty($invitations)): ?>
 
-        <p>You have not received any invitations.</p>
+            <p>You have not received any invitations.</p>
 
-    <?php else: ?>
+        <?php else: ?>
 
-        <div class="borrower-table-wrapper">
+            <div class="borrower-table-wrapper">
 
-            <table class="borrower-table">
-
-                <tr>
-                    <th>Application</th>
-                    <th>Invited By</th>
-                    <th>Status</th>
-                    <th>Expires At</th>
-                    <th>Action</th>
-                </tr>
-
-                <?php foreach ($invitations as $invitation): ?>
+                <table class="borrower-table">
 
                     <tr>
+                        <th>Application</th>
+                        <th>Invited By</th>
+                        <th>Status</th>
+                        <th>Expires At</th>
+                        <th>Action</th>
+                    </tr>
 
-                        <td>
-                            #<?= (int)$invitation["application_id"] ?>
-                        </td>
+                    <?php foreach ($invitations as $invitation): ?>
 
-                        <td>
-                            <?= e(
-                                $invitation["first_name"] . " " .
-                                $invitation["last_name"]
-                            ) ?>
-                        </td>
+                        <tr>
 
-                        <td>
-                            <?= e($invitation["invitation_status"]) ?>
-                        </td>
+                            <td>
+                                #<?= (int)$invitation["application_id"] ?>
+                            </td>
 
-                        <td>
-                            <?= e($invitation["expires_at"]) ?>
-                        </td>
+                            <td>
+                                <?= e(
+                                    $invitation["first_name"] . " " .
+                                        $invitation["last_name"]
+                                ) ?>
+                            </td>
 
-                        <td>
+                            <td>
+                                <?= e($invitation["invitation_status"]) ?>
+                            </td>
 
-                            <?php if ((int)$invitation["can_respond"] === 1): ?>
+                            <td>
+                                <?= e($invitation["expires_at"]) ?>
+                            </td>
 
-                                <form method="post" class="borrower-form">
+                            <td>
 
-                                    <input type="hidden"
-                                           name="csrf_token"
-                                           value="<?= e($_SESSION["csrf_token"]) ?>">
+                                <?php if ((int)$invitation["can_respond"] === 1): ?>
 
-                                    <input type="hidden"
-                                           name="invitation_id"
-                                           value="<?= (int)$invitation["invitation_id"] ?>">
+                                    <form method="post" class="borrower-form">
 
-                                    <input type="password"
-                                           name="invitation_code"
-                                           placeholder="Email verification code"
-                                           maxlength="64"
-                                           required>
+                                        <input type="hidden"
+                                            name="csrf_token"
+                                            value="<?= e($_SESSION["csrf_token"]) ?>">
 
-                                    <button type="submit"
+                                        <input type="hidden"
+                                            name="invitation_id"
+                                            value="<?= (int)$invitation["invitation_id"] ?>">
+
+                                        <input type="password"
+                                            name="invitation_code"
+                                            placeholder="Email verification code"
+                                            maxlength="64"
+                                            required>
+
+                                        <button type="submit"
                                             name="response"
                                             value="Accepted"
                                             class="borrower-submit-btn">
 
-                                        Accept Invitation
+                                            Accept Invitation
 
-                                    </button>
+                                        </button>
 
-                                    <button type="submit"
+                                        <button type="submit"
                                             name="response"
                                             value="Declined"
                                             class="borrower-submit-btn">
 
-                                        Decline Invitation
+                                            Decline Invitation
 
-                                    </button>
+                                        </button>
 
-                                </form>
+                                    </form>
 
-                            <?php elseif ($invitation["invitation_status"] === "Accepted"): ?>
+                                <?php elseif ($invitation["invitation_status"] === "Accepted"): ?>
 
-                                Invitation accepted
+                                    Invitation accepted
 
-                            <?php else: ?>
+                                <?php else: ?>
 
-                                No action available
+                                    No action available
 
-                            <?php endif; ?>
+                                <?php endif; ?>
 
-                        </td>
+                            </td>
 
-                    </tr>
+                        </tr>
 
-                <?php endforeach; ?>
+                    <?php endforeach; ?>
 
-            </table>
+                </table>
+
+            </div>
+
+        <?php endif; ?>
+
+        <p>
+            Accepted joint applications will appear in My Applications
+            after the primary borrower submits them.
+        </p>
+
+        <div class="borrower-page-actions">
+
+            <a href="my_applications.php">My Applications</a>
+
+            <a href="dashboard.php">Back to Dashboard</a>
 
         </div>
 
-    <?php endif; ?>
-
-    <p>
-        Accepted joint applications will appear in My Applications
-        after the primary borrower submits them.
-    </p>
-
-    <div class="borrower-page-actions">
-
-        <a href="my_applications.php">My Applications</a>
-
-        <a href="dashboard.php">Back to Dashboard</a>
-
-    </div>
-
-</main>
+    </main>
 
 </body>
+
 </html>

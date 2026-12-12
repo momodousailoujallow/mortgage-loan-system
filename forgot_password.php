@@ -35,13 +35,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
 
         $error = "Please enter a valid email address.";
-
     } elseif (
         time() - ($_SESSION["last_reset_request"] ?? 0) < 15
     ) {
 
         $error = "Please wait before trying again.";
-
     } else {
 
         $_SESSION["last_reset_request"] = time();
@@ -109,27 +107,26 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     $body
                 );
             }
-
         } catch (Throwable $e) {
 
             error_log($e->getMessage());
-
         }
 
         // Do not reveal whether an account exists
         $message = "If the email address is registered, "
-                 . "you will receive a password reset link.";
+            . "you will receive a password reset link.";
     }
 }
 ?>
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
 
     <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+        content="width=device-width, initial-scale=1.0">
 
     <title>Forgot Password | SailouMortgage</title>
 
@@ -138,82 +135,83 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 <body>
 
-<header>
-    <nav class="navbar">
+    <header>
+        <nav class="navbar">
 
-        <a href="index.php" class="logo">
-            SailouMortgage
-        </a>
+            <a href="index.php" class="logo">
+                SailouMortgage
+            </a>
 
-        <div class="nav-links">
-            <a href="index.php">Home</a>
-            <a href="login.php?role=<?= $role ?>">Login</a>
+            <div class="nav-links">
+                <a href="index.php">Home</a>
+                <a href="login.php?role=<?= $role ?>">Login</a>
+            </div>
+
+        </nav>
+    </header>
+
+    <main class="auth-container">
+
+        <div class="auth-card">
+
+            <h1>Forgot Password</h1>
+
+            <p>
+                Enter your registered email address to receive
+                a password reset link.
+            </p>
+
+            <!-- Display error message -->
+            <?php if ($error): ?>
+
+                <p style="color:red;">
+                    <?= htmlspecialchars($error) ?>
+                </p>
+
+            <?php endif; ?>
+
+            <!-- Display confirmation message -->
+            <?php if ($message): ?>
+
+                <p style="color:green;">
+                    <?= htmlspecialchars($message) ?>
+                </p>
+
+            <?php endif; ?>
+
+            <!-- Password reset request form -->
+            <form method="post"
+                action="forgot_password.php?role=<?= $role ?>">
+
+                <input type="hidden"
+                    name="csrf_token"
+                    value="<?= htmlspecialchars(
+                                $_SESSION["csrf_token"]
+                            ) ?>">
+
+                <label for="email">Email Address</label>
+
+                <input type="email"
+                    id="email"
+                    name="email"
+                    required>
+
+                <button type="submit" class="auth-btn">
+                    Send Reset Link
+                </button>
+
+            </form>
+
+            <p>
+                <a href="login.php?role=<?= $role ?>">
+                    Back to Login
+                </a>
+            </p>
+
         </div>
 
-    </nav>
-</header>
-
-<main class="auth-container">
-
-    <div class="auth-card">
-
-        <h1>Forgot Password</h1>
-
-        <p>
-            Enter your registered email address to receive
-            a password reset link.
-        </p>
-
-        <!-- Display error message -->
-        <?php if ($error): ?>
-
-            <p style="color:red;">
-                <?= htmlspecialchars($error) ?>
-            </p>
-
-        <?php endif; ?>
-
-        <!-- Display confirmation message -->
-        <?php if ($message): ?>
-
-            <p style="color:green;">
-                <?= htmlspecialchars($message) ?>
-            </p>
-
-        <?php endif; ?>
-
-        <!-- Password reset request form -->
-        <form method="post"
-              action="forgot_password.php?role=<?= $role ?>">
-
-            <input type="hidden"
-                   name="csrf_token"
-                   value="<?= htmlspecialchars(
-                       $_SESSION["csrf_token"]
-                   ) ?>">
-
-            <label for="email">Email Address</label>
-
-            <input type="email"
-                   id="email"
-                   name="email"
-                   required>
-
-            <button type="submit" class="auth-btn">
-                Send Reset Link
-            </button>
-
-        </form>
-
-        <p>
-            <a href="login.php?role=<?= $role ?>">
-                Back to Login
-            </a>
-        </p>
-
-    </div>
-
-</main>
+    </main>
 
 </body>
+
 </html>

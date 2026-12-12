@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -42,7 +41,8 @@ $property = [
 ];
 
 // Escape information before displaying
-function e($value) {
+function e($value)
+{
     return htmlspecialchars(
         (string)($value ?? ""),
         ENT_QUOTES,
@@ -197,12 +197,11 @@ try {
             // Return to the application review
             header(
                 "Location: review_application.php?id=" .
-                $applicationId
+                    $applicationId
             );
             exit;
         }
     }
-
 } catch (Throwable $e) {
 
     // Undo changes if anything fails
@@ -218,6 +217,7 @@ try {
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -229,100 +229,101 @@ try {
 
 <body class="borrower-form-page">
 
-<main class="borrower-form-card">
+    <main class="borrower-form-card">
 
-    <h2>Property for Application #<?= (int)$applicationId ?></h2>
+        <h2>Property for Application #<?= (int)$applicationId ?></h2>
 
-    <p>Enter information about the property for your mortgage application.</p>
+        <p>Enter information about the property for your mortgage application.</p>
 
-    <!-- Display validation errors -->
-    <?php foreach ($errors as $error): ?>
+        <!-- Display validation errors -->
+        <?php foreach ($errors as $error): ?>
 
-        <p class="borrower-error"><?= e($error) ?></p>
+            <p class="borrower-error"><?= e($error) ?></p>
 
-    <?php endforeach; ?>
+        <?php endforeach; ?>
 
-    <!-- Property form -->
-    <form method="post" class="borrower-form borrower-property-form">
+        <!-- Property form -->
+        <form method="post" class="borrower-form borrower-property-form">
 
-        <!-- Security token -->
-        <input type="hidden"
-               name="csrf_token"
-               value="<?= e($_SESSION["csrf_token"]) ?>">
+            <!-- Security token -->
+            <input type="hidden"
+                name="csrf_token"
+                value="<?= e($_SESSION["csrf_token"]) ?>">
 
-        <label for="street_address">Street Address</label>
+            <label for="street_address">Street Address</label>
 
-        <input type="text"
-               id="street_address"
-               name="street_address"
-               maxlength="255"
-               value="<?= e($property["street_address"]) ?>"
-               required>
+            <input type="text"
+                id="street_address"
+                name="street_address"
+                maxlength="255"
+                value="<?= e($property["street_address"]) ?>"
+                required>
 
-        <label for="city">City</label>
+            <label for="city">City</label>
 
-        <input type="text"
-               id="city"
-               name="city"
-               maxlength="255"
-               value="<?= e($property["city"]) ?>"
-               required>
+            <input type="text"
+                id="city"
+                name="city"
+                maxlength="255"
+                value="<?= e($property["city"]) ?>"
+                required>
 
-        <label for="state">State</label>
+            <label for="state">State</label>
 
-        <input type="text"
-               id="state"
-               name="state"
-               maxlength="100"
-               value="<?= e($property["state"]) ?>"
-               required>
+            <input type="text"
+                id="state"
+                name="state"
+                maxlength="100"
+                value="<?= e($property["state"]) ?>"
+                required>
 
-        <label for="zip_code">ZIP Code</label>
+            <label for="zip_code">ZIP Code</label>
 
-        <input type="text"
-               id="zip_code"
-               name="zip_code"
-               maxlength="20"
-               value="<?= e($property["zip_code"]) ?>"
-               required>
+            <input type="text"
+                id="zip_code"
+                name="zip_code"
+                maxlength="20"
+                value="<?= e($property["zip_code"]) ?>"
+                required>
 
-        <label for="property_type">Property Type</label>
+            <label for="property_type">Property Type</label>
 
-        <input type="text"
-               id="property_type"
-               name="property_type"
-               maxlength="100"
-               placeholder="Single Family, Condo, etc."
-               value="<?= e($property["property_type"]) ?>"
-               required>
+            <input type="text"
+                id="property_type"
+                name="property_type"
+                maxlength="100"
+                placeholder="Single Family, Condo, etc."
+                value="<?= e($property["property_type"]) ?>"
+                required>
 
-        <label for="estimated_value">Estimated Value ($)</label>
+            <label for="estimated_value">Estimated Value ($)</label>
 
-        <input type="number"
-               id="estimated_value"
-               name="estimated_value"
-               min="0.01"
-               max="9999999999.99"
-               step="0.01"
-               value="<?= e($property["estimated_value"]) ?>"
-               required>
+            <input type="number"
+                id="estimated_value"
+                name="estimated_value"
+                min="0.01"
+                max="9999999999.99"
+                step="0.01"
+                value="<?= e($property["estimated_value"]) ?>"
+                required>
 
-        <button type="submit" class="borrower-submit-btn">
-            Save Property
-        </button>
+            <button type="submit" class="borrower-submit-btn">
+                Save Property
+            </button>
 
-    </form>
+        </form>
 
-    <!-- Page navigation -->
-    <div class="borrower-page-actions">
+        <!-- Page navigation -->
+        <div class="borrower-page-actions">
 
-        <a href="edit_application.php?id=<?= (int)$applicationId ?>">
-            Back to Draft
-        </a>
+            <a href="edit_application.php?id=<?= (int)$applicationId ?>">
+                Back to Draft
+            </a>
 
-    </div>
+        </div>
 
-</main>
+    </main>
 
 </body>
+
 </html>

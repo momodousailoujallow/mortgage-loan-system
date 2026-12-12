@@ -2,8 +2,10 @@
 session_start();
 
 // Allow administrators only
-if (!isset($_SESSION["user_id"]) ||
-    ($_SESSION["role"] ?? "") !== "admin") {
+if (
+    !isset($_SESSION["user_id"]) ||
+    ($_SESSION["role"] ?? "") !== "admin"
+) {
     header("Location: ../login.php?role=broker");
     exit;
 }
@@ -17,17 +19,21 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 // Validate the security token
 $token = $_POST["csrf_token"] ?? "";
 
-if (empty($_SESSION["csrf_token"]) ||
+if (
+    empty($_SESSION["csrf_token"]) ||
     !is_string($token) ||
-    !hash_equals($_SESSION["csrf_token"], $token)) {
+    !hash_equals($_SESSION["csrf_token"], $token)
+) {
     http_response_code(403);
     exit("Invalid form submission.");
 }
 
 $staffId = filter_input(INPUT_POST, "staff_id", FILTER_VALIDATE_INT);
 
-if (!$staffId || $staffId <= 0 ||
-    $staffId === (int)$_SESSION["user_id"]) {
+if (
+    !$staffId || $staffId <= 0 ||
+    $staffId === (int)$_SESSION["user_id"]
+) {
     http_response_code(400);
     exit("Invalid staff account.");
 }
@@ -137,7 +143,6 @@ try {
         $pdo->commit();
         $_SESSION["staff_success"] = "Unused staff account deleted successfully!";
     }
-
 } catch (PDOException $e) {
     if (isset($pdo) && $pdo->inTransaction()) {
         $pdo->rollBack();

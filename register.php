@@ -1,5 +1,3 @@
-
-
 <?php
 
 // Start a session
@@ -109,7 +107,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             header("Location: register.php");
             exit;
-
         } catch (PDOException $e) {
 
             if ($e->getCode() === "23505") {
@@ -125,10 +122,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 ?>
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+        content="width=device-width, initial-scale=1.0">
 
     <title>Borrower Registration | SailouMortagage</title>
 
@@ -162,58 +160,58 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             <p>Create an account to apply for a mortgage loan.</p>
 
-<!-- Display validation errors -->
-<?php foreach ($errors as $error): ?>
-    <p style="color: red;">
-        <?= htmlspecialchars($error, ENT_QUOTES, "UTF-8") ?>
-    </p>
-<?php endforeach; ?>
+            <!-- Display validation errors -->
+            <?php foreach ($errors as $error): ?>
+                <p style="color: red;">
+                    <?= htmlspecialchars($error, ENT_QUOTES, "UTF-8") ?>
+                </p>
+            <?php endforeach; ?>
 
-<!-- Display successful registration -->
-<?php if ($success): ?>
-    <p style="color: green;">
-        <?= htmlspecialchars($success, ENT_QUOTES, "UTF-8") ?>
-    </p>
-<?php endif; ?>
+            <!-- Display successful registration -->
+            <?php if ($success): ?>
+                <p style="color: green;">
+                    <?= htmlspecialchars($success, ENT_QUOTES, "UTF-8") ?>
+                </p>
+            <?php endif; ?>
 
             <!-- Registration Form -->
             <form action="register.php" method="post">
                 <!-- CSRF Token -->
                 <input type="hidden"
-                       name="csrf_token"
-                       value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>">
+                    name="csrf_token"
+                    value="<?= htmlspecialchars($_SESSION["csrf_token"]) ?>">
                 <!-- First Name -->
                 <label for="first_name">First Name</label>
                 <input type="text"
-                       id="first_name"
-                       name="first_name"
-                       required>
+                    id="first_name"
+                    name="first_name"
+                    required>
 
                 <!-- Last Name -->
                 <label for="last_name">Last Name</label>
                 <input type="text"
-                       id="last_name"
-                       name="last_name"
-                       required>
+                    id="last_name"
+                    name="last_name"
+                    required>
 
                 <!-- Email -->
                 <label for="email">Email Address</label>
                 <input type="email"
-                       id="email"
-                       name="email"
-                       required>
+                    id="email"
+                    name="email"
+                    required>
 
                 <!-- Phone -->
                 <label for="phone">Phone Number</label>
                 <input type="tel"
-                       id="phone"
-                       name="phone">
+                    id="phone"
+                    name="phone">
 
                 <!-- Date of Birth -->
                 <label for="date_of_birth">Date of Birth</label>
                 <input type="date"
-                       id="date_of_birth"
-                       name="date_of_birth">
+                    id="date_of_birth"
+                    name="date_of_birth">
 
                 <!-- Employment Status -->
                 <label for="employment_status">
@@ -221,7 +219,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 </label>
 
                 <select id="employment_status"
-                        name="employment_status">
+                    name="employment_status">
                     <option value="">Select Status</option>
                     <option value="Employed">Employed</option>
                     <option value="Self-Employed">Self-Employed</option>
@@ -232,19 +230,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 <!-- Password -->
                 <label for="password">Password</label>
                 <input type="password"
-                       id="password"
-                       name="password"
-                       minlength="8"
-                       required>
+                    id="password"
+                    name="password"
+                    minlength="8"
+                    required>
 
                 <!-- Confirm Password -->
                 <label for="confirm_password">
                     Confirm Password
                 </label>
                 <input type="password"
-                       id="confirm_password"
-                       name="confirm_password"
-                       required>
+                    id="confirm_password"
+                    name="confirm_password"
+                    required>
 
                 <!-- Submit -->
                 <button type="submit" class="auth-btn">
@@ -263,4 +261,5 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     </main>
 
 </body>
+
 </html>

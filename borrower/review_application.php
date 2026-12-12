@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -27,7 +26,8 @@ if (!$applicationId || $applicationId <= 0) {
 $borrowerId = (int)$_SESSION["user_id"];
 
 // Escape values before displaying them
-function e($value) {
+function e($value)
+{
     return htmlspecialchars(
         (string)($value ?? ""),
         ENT_QUOTES,
@@ -79,7 +79,6 @@ try {
         http_response_code(404);
         exit("Draft application not found.");
     }
-
 } catch (PDOException $e) {
     error_log($e->getMessage());
     http_response_code(500);
@@ -96,6 +95,7 @@ $complete =
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -107,143 +107,147 @@ $complete =
 
 <body class="borrower-table-page">
 
-<main class="borrower-table-card">
+    <main class="borrower-table-card">
 
-    <h2>Review Application #<?= (int)$applicationId ?></h2>
+        <h2>Review Application #<?= (int)$applicationId ?></h2>
 
-    <p>Review your mortgage information before submitting.</p>
+        <p>Review your mortgage information before submitting.</p>
 
-    <div class="borrower-app-details">
+        <div class="borrower-app-details">
 
-        <!-- Application information -->
-        <section class="borrower-app-section">
+            <!-- Application information -->
+            <section class="borrower-app-section">
 
-            <h3>Application Details</h3>
+                <h3>Application Details</h3>
 
-            <p>
-                <strong>Application Date:</strong>
-                <?= e($application["application_date"]) ?>
-            </p>
+                <p>
+                    <strong>Application Date:</strong>
+                    <?= e($application["application_date"]) ?>
+                </p>
 
-            <p>
-                <strong>Status:</strong>
-                <?= e($application["application_status"]) ?>
-            </p>
+                <p>
+                    <strong>Status:</strong>
+                    <?= e($application["application_status"]) ?>
+                </p>
 
-            <p>
-                <strong>Requested Loan Amount:</strong>
+                <p>
+                    <strong>Requested Loan Amount:</strong>
 
-                <?php if ($application["requested_loan_amount"] !== null): ?>
+                    <?php if ($application["requested_loan_amount"] !== null): ?>
 
-                    $<?= number_format(
-                        (float)$application["requested_loan_amount"], 2
-                    ) ?>
+                        $<?= number_format(
+                                (float)$application["requested_loan_amount"],
+                                2
+                            ) ?>
+
+                    <?php else: ?>
+
+                        Not entered
+
+                    <?php endif; ?>
+                </p>
+
+                <p>
+                    <strong>Expected Closing Date:</strong>
+                    <?= e($application["expected_closing_date"] ?? "Not entered") ?>
+                </p>
+
+            </section>
+
+            <!-- Property information -->
+            <section class="borrower-app-section">
+
+                <h3>Property Information</h3>
+
+                <?php if ($application["street_address"] !== null): ?>
+
+                    <p>
+                        <strong>Address:</strong>
+                        <?= e($application["street_address"]) ?>,
+                        <?= e($application["city"]) ?>,
+                        <?= e($application["state"]) ?>
+                        <?= e($application["zip_code"]) ?>
+                    </p>
+
+                    <p>
+                        <strong>Property Type:</strong>
+                        <?= e($application["property_type"]) ?>
+                    </p>
+
+                    <p>
+                        <strong>Estimated Value:</strong>
+                        $<?= number_format(
+                                (float)$application["estimated_value"],
+                                2
+                            ) ?>
+                    </p>
 
                 <?php else: ?>
 
-                    Not entered
+                    <p>No property selected.</p>
 
                 <?php endif; ?>
+
+            </section>
+
+        </div>
+
+        <!-- Application review -->
+        <h3>Application Review</h3>
+
+        <?php if ($complete): ?>
+
+            <p class="borrower-success">
+                Required application information has been entered.
             </p>
 
-            <p>
-                <strong>Expected Closing Date:</strong>
-                <?= e($application["expected_closing_date"] ?? "Not entered") ?>
+            <p>Please review all information before submitting.</p>
+
+            <form action="submit_application.php"
+                method="post"
+                class="borrower-form borrower-submit-form"
+                onsubmit="return confirm('Are you sure you want to submit this application?');">
+
+                <!-- Security token -->
+                <input type="hidden"
+                    name="csrf_token"
+                    value="<?= e($_SESSION["csrf_token"]) ?>">
+
+                <!-- Application ID -->
+                <input type="hidden"
+                    name="application_id"
+                    value="<?= (int)$applicationId ?>">
+
+                <button type="submit" class="borrower-submit-btn">
+                    Submit Application
+                </button>
+
+            </form>
+
+        <?php else: ?>
+
+            <p class="borrower-error">
+                Some required information is missing.
+                Please complete your draft before submitting.
             </p>
 
-        </section>
+        <?php endif; ?>
 
-        <!-- Property information -->
-        <section class="borrower-app-section">
+        <!-- Page navigation -->
+        <div class="borrower-page-actions">
 
-            <h3>Property Information</h3>
+            <a href="edit_application.php?id=<?= (int)$applicationId ?>">
+                Edit Application
+            </a>
 
-            <?php if ($application["street_address"] !== null): ?>
+            <a href="my_applications.php">My Applications</a>
 
-                <p>
-                    <strong>Address:</strong>
-                    <?= e($application["street_address"]) ?>,
-                    <?= e($application["city"]) ?>,
-                    <?= e($application["state"]) ?>
-                    <?= e($application["zip_code"]) ?>
-                </p>
+        </div>
 
-                <p>
-                    <strong>Property Type:</strong>
-                    <?= e($application["property_type"]) ?>
-                </p>
-
-                <p>
-                    <strong>Estimated Value:</strong>
-                    $<?= number_format(
-                        (float)$application["estimated_value"], 2
-                    ) ?>
-                </p>
-
-            <?php else: ?>
-
-                <p>No property selected.</p>
-
-            <?php endif; ?>
-
-        </section>
-
-    </div>
-
-    <!-- Application review -->
-    <h3>Application Review</h3>
-
-    <?php if ($complete): ?>
-
-        <p class="borrower-success">
-            Required application information has been entered.
-        </p>
-
-        <p>Please review all information before submitting.</p>
-
-        <form action="submit_application.php"
-              method="post"
-              class="borrower-form borrower-submit-form"
-              onsubmit="return confirm('Are you sure you want to submit this application?');">
-
-            <!-- Security token -->
-            <input type="hidden"
-                   name="csrf_token"
-                   value="<?= e($_SESSION["csrf_token"]) ?>">
-
-            <!-- Application ID -->
-            <input type="hidden"
-                   name="application_id"
-                   value="<?= (int)$applicationId ?>">
-
-            <button type="submit" class="borrower-submit-btn">
-                Submit Application
-            </button>
-
-        </form>
-
-    <?php else: ?>
-
-        <p class="borrower-error">
-            Some required information is missing.
-            Please complete your draft before submitting.
-        </p>
-
-    <?php endif; ?>
-
-    <!-- Page navigation -->
-    <div class="borrower-page-actions">
-
-        <a href="edit_application.php?id=<?= (int)$applicationId ?>">
-            Edit Application
-        </a>
-
-        <a href="my_applications.php">My Applications</a>
-
-    </div>
-
-</main>
+    </main>
 
 </body>
+
 </html>
+
 </html>

@@ -30,12 +30,12 @@ if (empty($_SESSION["csrf_token"])) {
 }
 
 // Validate the reset token format
-if (!is_string($token) ||
+if (
+    !is_string($token) ||
     !preg_match('/^[a-f0-9]{64}$/D', $token)
 ) {
 
     $error = "Invalid password reset link.";
-
 } else {
 
     try {
@@ -65,7 +65,6 @@ if (!is_string($token) ||
         if (!$account) {
 
             $error = "This reset link is invalid or has expired.";
-
         } else {
 
             $validToken = true;
@@ -85,24 +84,20 @@ if (!is_string($token) ||
                 )) {
 
                     $error = "Invalid form submission.";
-
                 } elseif (strlen($password) < $minimumLength) {
 
                     $error = "Password must contain at least "
-                           . $minimumLength . " characters.";
-
+                        . $minimumLength . " characters.";
                 } elseif (
                     strlen($password) > 72 ||
                     strpos($password, "\0") !== false
                 ) {
 
                     $error = "Please enter a valid password "
-                           . "of no more than 72 bytes.";
-
+                        . "of no more than 72 bytes.";
                 } elseif ($password !== $confirmPassword) {
 
                     $error = "Passwords do not match.";
-
                 } else {
 
                     // Hash the new password
@@ -139,7 +134,7 @@ if (!is_string($token) ||
                         $validToken = false;
 
                         $success = "Password reset successfully! "
-                                 . "You can now log in.";
+                            . "You can now log in.";
 
                         // Notify the account owner
                         $subject = "SailouMortgage - Password Changed";
@@ -161,7 +156,6 @@ if (!is_string($token) ||
                         } catch (Throwable $e) {
                             error_log($e->getMessage());
                         }
-
                     } else {
 
                         $validToken = false;
@@ -170,7 +164,6 @@ if (!is_string($token) ||
                 }
             }
         }
-
     } catch (PDOException $e) {
 
         error_log($e->getMessage());
@@ -182,12 +175,13 @@ if (!is_string($token) ||
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
 
     <meta charset="UTF-8">
 
     <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+        content="width=device-width, initial-scale=1.0">
 
     <meta name="referrer" content="no-referrer">
 
@@ -199,106 +193,107 @@ if (!is_string($token) ||
 
 <body>
 
-<header>
-    <nav class="navbar">
+    <header>
+        <nav class="navbar">
 
-        <a href="index.php" class="logo">
-            SailouMortgage
-        </a>
+            <a href="index.php" class="logo">
+                SailouMortgage
+            </a>
 
-        <div class="nav-links">
-            <a href="index.php">Home</a>
-        </div>
+            <div class="nav-links">
+                <a href="index.php">Home</a>
+            </div>
 
-    </nav>
-</header>
+        </nav>
+    </header>
 
-<main class="auth-container">
+    <main class="auth-container">
 
-    <div class="auth-card">
+        <div class="auth-card">
 
-        <h1>Reset Password</h1>
+            <h1>Reset Password</h1>
 
-        <!-- Display messages -->
-        <?php if ($error): ?>
+            <!-- Display messages -->
+            <?php if ($error): ?>
 
-            <p style="color:red;">
-                <?= htmlspecialchars($error) ?>
-            </p>
+                <p style="color:red;">
+                    <?= htmlspecialchars($error) ?>
+                </p>
 
-        <?php endif; ?>
+            <?php endif; ?>
 
-        <?php if ($success): ?>
+            <?php if ($success): ?>
 
-            <p style="color:green;">
-                <?= htmlspecialchars($success) ?>
-            </p>
+                <p style="color:green;">
+                    <?= htmlspecialchars($success) ?>
+                </p>
 
-        <?php endif; ?>
+            <?php endif; ?>
 
-        <?php if ($validToken): ?>
+            <?php if ($validToken): ?>
 
-            <p>Create a new password for your account.</p>
+                <p>Create a new password for your account.</p>
 
-            <!-- New password form -->
-            <form method="post"
-                  action="reset_password.php?role=<?= $role ?>">
+                <!-- New password form -->
+                <form method="post"
+                    action="reset_password.php?role=<?= $role ?>">
 
-                <input type="hidden"
-                       name="csrf_token"
-                       value="<?= htmlspecialchars(
-                           $_SESSION["csrf_token"]
-                       ) ?>">
+                    <input type="hidden"
+                        name="csrf_token"
+                        value="<?= htmlspecialchars(
+                                    $_SESSION["csrf_token"]
+                                ) ?>">
 
-                <input type="hidden"
-                       name="token"
-                       value="<?= htmlspecialchars($token) ?>">
+                    <input type="hidden"
+                        name="token"
+                        value="<?= htmlspecialchars($token) ?>">
 
-                <label for="password">New Password</label>
+                    <label for="password">New Password</label>
 
-                <input type="password"
-                       id="password"
-                       name="password"
-                       minlength="<?= $minimumLength ?>"
-                       autocomplete="new-password"
-                       required>
+                    <input type="password"
+                        id="password"
+                        name="password"
+                        minlength="<?= $minimumLength ?>"
+                        autocomplete="new-password"
+                        required>
 
-                <label for="confirm_password">
-                    Confirm New Password
-                </label>
+                    <label for="confirm_password">
+                        Confirm New Password
+                    </label>
 
-                <input type="password"
-                       id="confirm_password"
-                       name="confirm_password"
-                       minlength="<?= $minimumLength ?>"
-                       autocomplete="new-password"
-                       required>
+                    <input type="password"
+                        id="confirm_password"
+                        name="confirm_password"
+                        minlength="<?= $minimumLength ?>"
+                        autocomplete="new-password"
+                        required>
 
-                <button type="submit" class="auth-btn">
-                    Reset Password
-                </button>
+                    <button type="submit" class="auth-btn">
+                        Reset Password
+                    </button>
 
-            </form>
+                </form>
 
-        <?php elseif (!$success): ?>
+            <?php elseif (!$success): ?>
+
+                <p>
+                    <a href="forgot_password.php?role=<?= $role ?>">
+                        Request a New Reset Link
+                    </a>
+                </p>
+
+            <?php endif; ?>
 
             <p>
-                <a href="forgot_password.php?role=<?= $role ?>">
-                    Request a New Reset Link
+                <a href="login.php?role=<?= $role ?>">
+                    Back to Login
                 </a>
             </p>
 
-        <?php endif; ?>
+        </div>
 
-        <p>
-            <a href="login.php?role=<?= $role ?>">
-                Back to Login
-            </a>
-        </p>
-
-    </div>
-
-</main>
+    </main>
 
 </body>
+
 </html>

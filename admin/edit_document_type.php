@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -31,7 +30,8 @@ $errors = [];
 $success = ($_GET["updated"] ?? "") === "1";
 
 // Escape information before displaying it
-function e($value) {
+function e($value)
+{
     return htmlspecialchars(
         (string)($value ?? ""),
         ENT_QUOTES,
@@ -101,13 +101,12 @@ try {
             // Redirect to prevent duplicate submissions
             header(
                 "Location: edit_document_type.php?type=" .
-                rawurlencode($documentType) .
-                "&updated=1"
+                    rawurlencode($documentType) .
+                    "&updated=1"
             );
             exit;
         }
     }
-
 } catch (PDOException $e) {
     error_log($e->getMessage());
     http_response_code(500);
@@ -116,6 +115,7 @@ try {
 ?>
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -127,66 +127,67 @@ try {
 
 <body class="admin-form-page">
 
-<main class="admin-form-card">
+    <main class="admin-form-card">
 
-    <h2>Edit Document Type</h2>
+        <h2>Edit Document Type</h2>
 
-    <p>Update the description of an existing document type.</p>
+        <p>Update the description of an existing document type.</p>
 
-    <!-- Display validation errors -->
-    <?php foreach ($errors as $error): ?>
+        <!-- Display validation errors -->
+        <?php foreach ($errors as $error): ?>
 
-        <p class="admin-error"><?= e($error) ?></p>
+            <p class="admin-error"><?= e($error) ?></p>
 
-    <?php endforeach; ?>
+        <?php endforeach; ?>
 
-    <!-- Display success message -->
-    <?php if ($success): ?>
+        <!-- Display success message -->
+        <?php if ($success): ?>
 
-        <p class="admin-success">
-            Document description updated successfully!
-        </p>
+            <p class="admin-success">
+                Document description updated successfully!
+            </p>
 
-    <?php endif; ?>
+        <?php endif; ?>
 
-    <!-- Edit document type form -->
-    <form method="post" class="admin-form admin-document-form">
+        <!-- Edit document type form -->
+        <form method="post" class="admin-form admin-document-form">
 
-        <!-- Security token -->
-        <input type="hidden"
-               name="csrf_token"
-               value="<?= e($_SESSION["csrf_token"]) ?>">
+            <!-- Security token -->
+            <input type="hidden"
+                name="csrf_token"
+                value="<?= e($_SESSION["csrf_token"]) ?>">
 
-        <!-- Primary key cannot be edited -->
-        <label for="document_type">Document Type</label>
+            <!-- Primary key cannot be edited -->
+            <label for="document_type">Document Type</label>
 
-        <input type="text"
-               id="document_type"
-               value="<?= e($document["document_type"]) ?>"
-               readonly>
+            <input type="text"
+                id="document_type"
+                value="<?= e($document["document_type"]) ?>"
+                readonly>
 
-        <!-- Editable description -->
-        <label for="description">Description</label>
+            <!-- Editable description -->
+            <label for="description">Description</label>
 
-        <input type="text"
-               id="description"
-               name="description"
-               maxlength="255"
-               value="<?= e($document["description"]) ?>"
-               required>
+            <input type="text"
+                id="description"
+                name="description"
+                maxlength="255"
+                value="<?= e($document["description"]) ?>"
+                required>
 
-        <button type="submit" class="admin-submit-btn">
-            Save Changes
-        </button>
+            <button type="submit" class="admin-submit-btn">
+                Save Changes
+            </button>
 
-    </form>
+        </form>
 
-    <!-- Page navigation -->
-    <a href="view_document_types.php" class="admin-back-btn">
-        Back to Document Types
-    </a>
+        <!-- Page navigation -->
+        <a href="view_document_types.php" class="admin-back-btn">
+            Back to Document Types
+        </a>
 
-</main>
+    </main>
 
 </body>
+
 </html>

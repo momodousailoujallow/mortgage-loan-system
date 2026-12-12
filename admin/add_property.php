@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -107,7 +106,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             // Clear the form after saving
             $property = array_fill_keys(array_keys($property), "");
-
         } catch (PDOException $e) {
             error_log($e->getMessage());
             $errors[] = "Unable to add property.";
@@ -118,6 +116,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -128,119 +127,134 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 <body class="admin-form-page">
 
-<main class="admin-form-card">
+    <main class="admin-form-card">
 
-    <h2>Add Property</h2>
+        <h2>Add Property</h2>
 
-    <p>Enter the property information below.</p>
+        <p>Enter the property information below.</p>
 
-    <!-- Display validation errors -->
-    <?php foreach ($errors as $error): ?>
+        <!-- Display validation errors -->
+        <?php foreach ($errors as $error): ?>
 
-        <p class="admin-error">
-            <?= htmlspecialchars($error, ENT_QUOTES, "UTF-8") ?>
-        </p>
+            <p class="admin-error">
+                <?= htmlspecialchars($error, ENT_QUOTES, "UTF-8") ?>
+            </p>
 
-    <?php endforeach; ?>
+        <?php endforeach; ?>
 
-    <!-- Display success message -->
-    <?php if ($success): ?>
+        <!-- Display success message -->
+        <?php if ($success): ?>
 
-        <p class="admin-success">
-            <?= htmlspecialchars($success, ENT_QUOTES, "UTF-8") ?>
-        </p>
+            <p class="admin-success">
+                <?= htmlspecialchars($success, ENT_QUOTES, "UTF-8") ?>
+            </p>
 
-    <?php endif; ?>
+        <?php endif; ?>
 
-    <!-- Property form -->
-    <form method="post" class="admin-form admin-property-form">
+        <!-- Property form -->
+        <form method="post" class="admin-form admin-property-form">
 
-        <!-- Security token -->
-        <input type="hidden" name="csrf_token"
-               value="<?= htmlspecialchars(
-                   $_SESSION["csrf_token"], ENT_QUOTES, "UTF-8"
-               ) ?>">
+            <!-- Security token -->
+            <input type="hidden" name="csrf_token"
+                value="<?= htmlspecialchars(
+                            $_SESSION["csrf_token"],
+                            ENT_QUOTES,
+                            "UTF-8"
+                        ) ?>">
 
-        <label for="street_address">Street Address</label>
+            <label for="street_address">Street Address</label>
 
-        <input type="text"
-               id="street_address"
-               name="street_address"
-               maxlength="255"
-               value="<?= htmlspecialchars(
-                   $property["street_address"], ENT_QUOTES, "UTF-8"
-               ) ?>"
-               required>
+            <input type="text"
+                id="street_address"
+                name="street_address"
+                maxlength="255"
+                value="<?= htmlspecialchars(
+                            $property["street_address"],
+                            ENT_QUOTES,
+                            "UTF-8"
+                        ) ?>"
+                required>
 
-        <label for="city">City</label>
+            <label for="city">City</label>
 
-        <input type="text"
-               id="city"
-               name="city"
-               maxlength="255"
-               value="<?= htmlspecialchars(
-                   $property["city"], ENT_QUOTES, "UTF-8"
-               ) ?>"
-               required>
+            <input type="text"
+                id="city"
+                name="city"
+                maxlength="255"
+                value="<?= htmlspecialchars(
+                            $property["city"],
+                            ENT_QUOTES,
+                            "UTF-8"
+                        ) ?>"
+                required>
 
-        <label for="state">State</label>
+            <label for="state">State</label>
 
-        <input type="text"
-               id="state"
-               name="state"
-               maxlength="100"
-               value="<?= htmlspecialchars(
-                   $property["state"], ENT_QUOTES, "UTF-8"
-               ) ?>"
-               required>
+            <input type="text"
+                id="state"
+                name="state"
+                maxlength="100"
+                value="<?= htmlspecialchars(
+                            $property["state"],
+                            ENT_QUOTES,
+                            "UTF-8"
+                        ) ?>"
+                required>
 
-        <label for="zip_code">ZIP Code</label>
+            <label for="zip_code">ZIP Code</label>
 
-        <input type="text"
-               id="zip_code"
-               name="zip_code"
-               maxlength="20"
-               value="<?= htmlspecialchars(
-                   $property["zip_code"], ENT_QUOTES, "UTF-8"
-               ) ?>"
-               required>
+            <input type="text"
+                id="zip_code"
+                name="zip_code"
+                maxlength="20"
+                value="<?= htmlspecialchars(
+                            $property["zip_code"],
+                            ENT_QUOTES,
+                            "UTF-8"
+                        ) ?>"
+                required>
 
-        <label for="property_type">Property Type</label>
+            <label for="property_type">Property Type</label>
 
-        <input type="text"
-               id="property_type"
-               name="property_type"
-               maxlength="100"
-               placeholder="Single Family, Condo, etc."
-               value="<?= htmlspecialchars(
-                   $property["property_type"], ENT_QUOTES, "UTF-8"
-               ) ?>"
-               required>
+            <input type="text"
+                id="property_type"
+                name="property_type"
+                maxlength="100"
+                placeholder="Single Family, Condo, etc."
+                value="<?= htmlspecialchars(
+                            $property["property_type"],
+                            ENT_QUOTES,
+                            "UTF-8"
+                        ) ?>"
+                required>
 
-        <label for="estimated_value">Estimated Value ($)</label>
+            <label for="estimated_value">Estimated Value ($)</label>
 
-        <input type="number"
-               id="estimated_value"
-               name="estimated_value"
-               min="0.01"
-               max="9999999999.99"
-               step="0.01"
-               value="<?= htmlspecialchars(
-                   $property["estimated_value"], ENT_QUOTES, "UTF-8"
-               ) ?>"
-               required>
+            <input type="number"
+                id="estimated_value"
+                name="estimated_value"
+                min="0.01"
+                max="9999999999.99"
+                step="0.01"
+                value="<?= htmlspecialchars(
+                            $property["estimated_value"],
+                            ENT_QUOTES,
+                            "UTF-8"
+                        ) ?>"
+                required>
 
-        <button type="submit" class="admin-submit-btn">
-            Add Property
-        </button>
+            <button type="submit" class="admin-submit-btn">
+                Add Property
+            </button>
 
-    </form>
+        </form>
 
-    <a href="dashboard.php" class="admin-back-btn">
-        Back to Dashboard
-    </a>
+        <a href="dashboard.php" class="admin-back-btn">
+            Back to Dashboard
+        </a>
 
-</main>
+    </main>
 
 </body>
+
 </html>

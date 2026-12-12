@@ -1,10 +1,11 @@
-
 <?php
 session_start();
 
 // Only logged-in borrowers can access this page
-if (!isset($_SESSION["user_id"]) ||
-    ($_SESSION["role"] ?? "") !== "borrower") {
+if (
+    !isset($_SESSION["user_id"]) ||
+    ($_SESSION["role"] ?? "") !== "borrower"
+) {
 
     header("Location: ../login.php?role=borrower");
     exit;
@@ -21,6 +22,7 @@ require __DIR__ . "/../includes/dashboard_stats.php";
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -42,13 +44,13 @@ require __DIR__ . "/../includes/dashboard_stats.php";
         <nav class="borrower-navigation">
 
             <a href="dashboard.php">Dashboard</a>
-            
+
             <a href="../my_profile.php">My Profile</a>
 
             <a href="start_application.php">Start New Application</a>
 
             <a href="my_applications.php">My Applications</a>
-            
+
             <a href="my_invitations.php">My Invitations</a>
 
         </nav>
@@ -57,10 +59,12 @@ require __DIR__ . "/../includes/dashboard_stats.php";
         <form action="../logout.php" method="post">
 
             <input type="hidden"
-                   name="csrf_token"
-                   value="<?= htmlspecialchars(
-                       $_SESSION["csrf_token"], ENT_QUOTES, "UTF-8"
-                   ) ?>">
+                name="csrf_token"
+                value="<?= htmlspecialchars(
+                            $_SESSION["csrf_token"],
+                            ENT_QUOTES,
+                            "UTF-8"
+                        ) ?>">
 
             <button type="submit" class="borrower-logout-btn">
                 Logout
@@ -81,37 +85,37 @@ require __DIR__ . "/../includes/dashboard_stats.php";
         </p>
 
         <!-- Display dashboard statistics -->
-<h2>My Overview</h2>
+        <h2>My Overview</h2>
 
-<?php if ($statsError): ?>
+        <?php if ($statsError): ?>
 
-    <p class="dashboard-stats-error">
-        <?= htmlspecialchars($statsError, ENT_QUOTES, "UTF-8") ?>
-    </p>
+            <p class="dashboard-stats-error">
+                <?= htmlspecialchars($statsError, ENT_QUOTES, "UTF-8") ?>
+            </p>
 
-<?php else: ?>
+        <?php else: ?>
 
-    <div class="dashboard-stats-grid">
+            <div class="dashboard-stats-grid">
 
-        <?php foreach ($dashboardStats as $label => $total): ?>
+                <?php foreach ($dashboardStats as $label => $total): ?>
 
-            <div class="dashboard-stat-card">
+                    <div class="dashboard-stat-card">
 
-                <h3>
-                    <?= htmlspecialchars($label, ENT_QUOTES, "UTF-8") ?>
-                </h3>
+                        <h3>
+                            <?= htmlspecialchars($label, ENT_QUOTES, "UTF-8") ?>
+                        </h3>
 
-                <p class="dashboard-stat-number">
-                    <?= (int)$total ?>
-                </p>
+                        <p class="dashboard-stat-number">
+                            <?= (int)$total ?>
+                        </p>
+
+                    </div>
+
+                <?php endforeach; ?>
 
             </div>
 
-        <?php endforeach; ?>
-
-    </div>
-
-<?php endif; ?>
+        <?php endif; ?>
 
         <h2>My Mortgage Activities</h2>
 
@@ -186,4 +190,5 @@ require __DIR__ . "/../includes/dashboard_stats.php";
     </main>
 
 </body>
+
 </html>

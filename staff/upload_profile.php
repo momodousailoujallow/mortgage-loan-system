@@ -88,10 +88,16 @@ $white = imagecolorallocate($resized, 255, 255, 255);
 imagefill($resized, 0, 0, $white);
 
 imagecopyresampled(
-    $resized, $source,
-    0, 0, 0, 0,
-    $newWidth, $newHeight,
-    $width, $height
+    $resized,
+    $source,
+    0,
+    0,
+    0,
+    0,
+    $newWidth,
+    $newHeight,
+    $width,
+    $height
 );
 
 // Save outside the public website folder
@@ -141,7 +147,6 @@ try {
 
     header("Location: profile.php");
     exit;
-
 } catch (Throwable $e) {
     // Remove the file if the database update fails
     @unlink($path);

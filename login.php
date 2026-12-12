@@ -1,4 +1,3 @@
-
 <?php
 // Start or resume a PHP session
 session_start();
@@ -17,7 +16,7 @@ if (empty($_SESSION["csrf_token"])) {
 }
 
 
- // Process staff login (admin, supervisor, broker)
+// Process staff login (admin, supervisor, broker)
 if ($_SERVER["REQUEST_METHOD"] === "POST" && $isBroker) {
 
     $email = strtolower(trim($_POST["email"] ?? ""));
@@ -29,11 +28,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && $isBroker) {
         $_POST["csrf_token"] ?? ""
     )) {
         $errors[] = "Invalid form submission.";
-    }
-    elseif ($email === "" || $password === "") {
+    } elseif ($email === "" || $password === "") {
         $errors[] = "Email and password are required.";
-    }
-    else {
+    } else {
         try {
             // Find the staff account in the broker table
             $sql = "SELECT broker_id, first_name, password_hash, role
@@ -54,35 +51,31 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && $isBroker) {
 
                 // Check the staff member's role
 
-if (in_array($staff["role"], ["admin", "supervisor", "broker"], true)) {
+                if (in_array($staff["role"], ["admin", "supervisor", "broker"], true)) {
 
-    // Create a new session ID after login
-    session_regenerate_id(true);
+                    // Create a new session ID after login
+                    session_regenerate_id(true);
 
-    // Save the logged-in staff information
-    $_SESSION["user_id"] = $staff["broker_id"];
-    $_SESSION["first_name"] = $staff["first_name"];
-    $_SESSION["role"] = $staff["role"];
+                    // Save the logged-in staff information
+                    $_SESSION["user_id"] = $staff["broker_id"];
+                    $_SESSION["first_name"] = $staff["first_name"];
+                    $_SESSION["role"] = $staff["role"];
 
-    // Send administrator to Admin Dashboard
-    if ($staff["role"] === "admin") {
-        header("Location: admin/dashboard.php");
-    }
-    else {
-        // Brokers and supervisors share a dashboard
-        header("Location: broker/dashboard.php");
-    }
+                    // Send administrator to Admin Dashboard
+                    if ($staff["role"] === "admin") {
+                        header("Location: admin/dashboard.php");
+                    } else {
+                        // Brokers and supervisors share a dashboard
+                        header("Location: broker/dashboard.php");
+                    }
 
-    exit;
-
-} else {
-    $errors[] = "Invalid staff role.";
-}
-
+                    exit;
+                } else {
+                    $errors[] = "Invalid staff role.";
+                }
             } else {
                 $errors[] = "Invalid email or password.";
             }
-
         } catch (PDOException $e) {
             error_log($e->getMessage());
             $errors[] = "Unable to log in. Please try again.";
@@ -103,11 +96,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && !$isBroker) {
         $_POST["csrf_token"] ?? ""
     )) {
         $errors[] = "Invalid form submission.";
-    }
-    elseif ($email === "" || $password === "") {
+    } elseif ($email === "" || $password === "") {
         $errors[] = "Email and password are required.";
-    }
-    else {
+    } else {
         try {
             // Find borrower by email
             $sql = "SELECT borrower_id, first_name, password_hash
@@ -124,11 +115,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && !$isBroker) {
             $borrower = $stmt->fetch();
 
             // Check borrower and password
-            if ($borrower &&
+            if (
+                $borrower &&
                 password_verify(
                     $password,
                     $borrower["password_hash"]
-                )) {
+                )
+            ) {
 
                 // Create a new session ID
                 session_regenerate_id(true);
@@ -141,11 +134,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && !$isBroker) {
                 // Open borrower dashboard
                 header("Location: borrower/dashboard.php");
                 exit;
-
             } else {
                 $errors[] = "Invalid email or password.";
             }
-
         } catch (PDOException $e) {
             error_log($e->getMessage());
             $errors[] = "Unable to log in. Please try again.";
@@ -156,10 +147,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && !$isBroker) {
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+        content="width=device-width, initial-scale=1.0">
 
     <title>Login | SailouMortagage</title>
 
@@ -168,142 +160,145 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && !$isBroker) {
 
 <body>
 
-<header>
-    <nav class="navbar">
+    <header>
+        <nav class="navbar">
 
-        <a href="index.php" class="logo">
-            SailouMortagage
-        </a>
+            <a href="index.php" class="logo">
+                SailouMortagage
+            </a>
 
-        <div class="nav-links">
-            <a href="index.php">Home</a>
-            <a href="register.php">Register</a>
-        </div>
+            <div class="nav-links">
+                <a href="index.php">Home</a>
+                <a href="register.php">Register</a>
+            </div>
 
-    </nav>
-</header>
+        </nav>
+    </header>
 
-<main class="auth-container">
-    <div class="auth-card">
+    <main class="auth-container">
+        <div class="auth-card">
 
-        
-<?php if ($isBroker): ?>
 
-    <h1>Staff Login</h1>
+            <?php if ($isBroker): ?>
 
-    <p>
-        Login as an administrator, supervisor, or broker.
-    </p>
+                <h1>Staff Login</h1>
 
-    <!-- Display login errors -->
-    <?php foreach ($errors as $error): ?>
-        <p style="color: red;">
-            <?= htmlspecialchars($error, ENT_QUOTES, "UTF-8") ?>
-        </p>
-    <?php endforeach; ?>
-
-    <!-- Staff Login Form -->
-    <form action="login.php?role=broker" method="post">
-
-        <!-- Security token -->
-        <input type="hidden" name="csrf_token"
-               value="<?= htmlspecialchars(
-                   $_SESSION["csrf_token"],
-                   ENT_QUOTES,
-                   "UTF-8"
-               ) ?>">
-
-        <label for="email">Email Address</label>
-        <input type="email" id="email" name="email" required>
-
-        <label for="password">Password</label>
-        <input type="password" id="password"
-               name="password" required>
-
-        <button type="submit" class="auth-btn">
-            Staff Login
-        </button>
-
-    </form>
-    <!-- Staff password recovery -->
-<p>
-    <a href="forgot_password.php?role=broker">
-        Forgot Password?
-    </a>
-</p>
-        
-
-    <p>
-        <a href="login.php?role=borrower">
-            Go to Borrower Login
-        </a>
-    </p>
-
-        <?php else: ?>
-
-            <h1>Borrower Login</h1>
-
-            <p>
-                Sign in to access your mortgage dashboard.
-            </p>
-
-            <!-- Display login errors -->
-            <?php foreach ($errors as $error): ?>
-                <p style="color: red;">
-                    <?= htmlspecialchars(
-                        $error, ENT_QUOTES, "UTF-8"
-                    ) ?>
+                <p>
+                    Login as an administrator, supervisor, or broker.
                 </p>
-            <?php endforeach; ?>
 
-            <!-- Login Form -->
-            <form action="login.php?role=borrower" method="post">
+                <!-- Display login errors -->
+                <?php foreach ($errors as $error): ?>
+                    <p style="color: red;">
+                        <?= htmlspecialchars($error, ENT_QUOTES, "UTF-8") ?>
+                    </p>
+                <?php endforeach; ?>
 
-                <input type="hidden" name="csrf_token"
-                       value="<?= htmlspecialchars(
-                           $_SESSION["csrf_token"],
-                           ENT_QUOTES,
-                           "UTF-8"
-                       ) ?>">
+                <!-- Staff Login Form -->
+                <form action="login.php?role=broker" method="post">
 
-                <label for="email">Email Address</label>
-                <input type="email"
-                       id="email"
-                       name="email"
-                       required>
+                    <!-- Security token -->
+                    <input type="hidden" name="csrf_token"
+                        value="<?= htmlspecialchars(
+                                    $_SESSION["csrf_token"],
+                                    ENT_QUOTES,
+                                    "UTF-8"
+                                ) ?>">
 
-                <label for="password">Password</label>
-                <input type="password"
-                       id="password"
-                       name="password"
-                       required>
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" name="email" required>
 
-                <button type="submit" class="auth-btn">
-                    Login as Borrower
-                </button>
+                    <label for="password">Password</label>
+                    <input type="password" id="password"
+                        name="password" required>
 
-            </form>
-            <!-- Borrower password recovery -->
-<p>
-    <a href="forgot_password.php?role=borrower">
-        Forgot Password?
-    </a>
-</p>
+                    <button type="submit" class="auth-btn">
+                        Staff Login
+                    </button>
 
-            <p>
-                Don't have an account?
-                <a href="register.php">Register here</a>
-            </p>
+                </form>
+                <!-- Staff password recovery -->
+                <p>
+                    <a href="forgot_password.php?role=broker">
+                        Forgot Password?
+                    </a>
+                </p>
 
-            <p>
-                Are you a broker?
-                <a href="login.php?role=broker">Broker Login</a>
-            </p>
 
-        <?php endif; ?>
+                <p>
+                    <a href="login.php?role=borrower">
+                        Go to Borrower Login
+                    </a>
+                </p>
 
-    </div>
-</main>
+            <?php else: ?>
+
+                <h1>Borrower Login</h1>
+
+                <p>
+                    Sign in to access your mortgage dashboard.
+                </p>
+
+                <!-- Display login errors -->
+                <?php foreach ($errors as $error): ?>
+                    <p style="color: red;">
+                        <?= htmlspecialchars(
+                            $error,
+                            ENT_QUOTES,
+                            "UTF-8"
+                        ) ?>
+                    </p>
+                <?php endforeach; ?>
+
+                <!-- Login Form -->
+                <form action="login.php?role=borrower" method="post">
+
+                    <input type="hidden" name="csrf_token"
+                        value="<?= htmlspecialchars(
+                                    $_SESSION["csrf_token"],
+                                    ENT_QUOTES,
+                                    "UTF-8"
+                                ) ?>">
+
+                    <label for="email">Email Address</label>
+                    <input type="email"
+                        id="email"
+                        name="email"
+                        required>
+
+                    <label for="password">Password</label>
+                    <input type="password"
+                        id="password"
+                        name="password"
+                        required>
+
+                    <button type="submit" class="auth-btn">
+                        Login as Borrower
+                    </button>
+
+                </form>
+                <!-- Borrower password recovery -->
+                <p>
+                    <a href="forgot_password.php?role=borrower">
+                        Forgot Password?
+                    </a>
+                </p>
+
+                <p>
+                    Don't have an account?
+                    <a href="register.php">Register here</a>
+                </p>
+
+                <p>
+                    Are you a broker?
+                    <a href="login.php?role=broker">Broker Login</a>
+                </p>
+
+            <?php endif; ?>
+
+        </div>
+    </main>
 
 </body>
+
 </html>

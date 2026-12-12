@@ -25,7 +25,8 @@ $applications = [];
 $brokers = [];
 
 // Escape values before displaying them
-function e($value) {
+function e($value)
+{
     return htmlspecialchars(
         (string)($value ?? ""),
         ENT_QUOTES,
@@ -145,52 +146,50 @@ try {
             ]);
 
             // Confirm the task was created
-if ($stmt->fetchColumn()) {
+            if ($stmt->fetchColumn()) {
 
-    $stmt->closeCursor();
+                $stmt->closeCursor();
 
-    require_once __DIR__ . "/../includes/notification_helpers.php";
+                require_once __DIR__ . "/../includes/notification_helpers.php";
 
-    // Notify the assigned broker
-    $emailSent = notifyAssignedBroker(
-        $pdo,
-        $brokerId,
-        $supervisorId,
-        "New Task Assigned",
+                // Notify the assigned broker
+                $emailSent = notifyAssignedBroker(
+                    $pdo,
+                    $brokerId,
+                    $supervisorId,
+                    "New Task Assigned",
 
-        "Your supervisor has assigned you a new task "
-        . "for mortgage application #" . $applicationId . ".\n\n"
+                    "Your supervisor has assigned you a new task "
+                        . "for mortgage application #" . $applicationId . ".\n\n"
 
-        . "Priority: " . $priority . "\n"
-        . "Due Date: " . $dueDate . "\n\n"
+                        . "Priority: " . $priority . "\n"
+                        . "Due Date: " . $dueDate . "\n\n"
 
-        . "Please log in to your broker dashboard "
-        . "to view the task details."
-    );
+                        . "Please log in to your broker dashboard "
+                        . "to view the task details."
+                );
 
-    // Store the success message
-    $_SESSION["task_success"] =
-        "Task created and assigned successfully!";
+                // Store the success message
+                $_SESSION["task_success"] =
+                    "Task created and assigned successfully!";
 
-    if ($emailSent) {
+                if ($emailSent) {
 
-        $_SESSION["task_success"] .=
-            " Email notification sent.";
+                    $_SESSION["task_success"] .=
+                        " Email notification sent.";
+                } else {
 
-    } else {
+                    $_SESSION["task_success"] .=
+                        " However, the email notification could not be sent.";
+                }
 
-        $_SESSION["task_success"] .=
-            " However, the email notification could not be sent.";
-    }
+                header("Location: create_task.php");
+                exit;
+            } else {
 
-    header("Location: create_task.php");
-    exit;
-
-} else {
-
-    $errors[] =
-        "Unable to assign task. Check the application and broker.";
-}
+                $errors[] =
+                    "Unable to assign task. Check the application and broker.";
+            }
         }
     }
 
@@ -217,7 +216,6 @@ if ($stmt->fetchColumn()) {
     $stmt = $pdo->prepare($sql);
     $stmt->execute(["supervisor_id" => $supervisorId]);
     $brokers = $stmt->fetchAll();
-
 } catch (PDOException $e) {
     error_log($e->getMessage());
     $errors[] = "Unable to load or create task.";
@@ -226,6 +224,7 @@ if ($stmt->fetchColumn()) {
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -237,141 +236,142 @@ if ($stmt->fetchColumn()) {
 
 <body class="broker-form-page">
 
-<main class="broker-form-card">
+    <main class="broker-form-card">
 
-    <h2>Create and Assign Task</h2>
+        <h2>Create and Assign Task</h2>
 
-    <p>Assign a mortgage-related task to a broker on your team.</p>
+        <p>Assign a mortgage-related task to a broker on your team.</p>
 
-    <!-- Display errors -->
-    <?php foreach ($errors as $error): ?>
+        <!-- Display errors -->
+        <?php foreach ($errors as $error): ?>
 
-        <p class="broker-error"><?= e($error) ?></p>
+            <p class="broker-error"><?= e($error) ?></p>
 
-    <?php endforeach; ?>
+        <?php endforeach; ?>
 
-    <!-- Display success message -->
-    <?php if ($success): ?>
+        <!-- Display success message -->
+        <?php if ($success): ?>
 
-        <p class="broker-success"><?= e($success) ?></p>
+            <p class="broker-success"><?= e($success) ?></p>
 
-    <?php endif; ?>
+        <?php endif; ?>
 
-    <?php if (empty($applications)): ?>
+        <?php if (empty($applications)): ?>
 
-        <p>No applications available for task assignment yet.</p>
+            <p>No applications available for task assignment yet.</p>
 
-    <?php elseif (empty($brokers)): ?>
+        <?php elseif (empty($brokers)): ?>
 
-        <p>No brokers are assigned to your team yet.</p>
+            <p>No brokers are assigned to your team yet.</p>
 
-    <?php else: ?>
+        <?php else: ?>
 
-        <!-- Task assignment form -->
-        <form method="post" class="broker-form broker-task-form">
+            <!-- Task assignment form -->
+            <form method="post" class="broker-form broker-task-form">
 
-            <!-- Security token -->
-            <input type="hidden"
-                   name="csrf_token"
-                   value="<?= e($_SESSION["csrf_token"]) ?>">
+                <!-- Security token -->
+                <input type="hidden"
+                    name="csrf_token"
+                    value="<?= e($_SESSION["csrf_token"]) ?>">
 
-            <!-- Select application -->
-            <label for="application_id">Loan Application</label>
+                <!-- Select application -->
+                <label for="application_id">Loan Application</label>
 
-            <select id="application_id"
+                <select id="application_id"
                     name="application_id"
                     required>
 
-                <option value="">Choose Application</option>
+                    <option value="">Choose Application</option>
 
-                <?php foreach ($applications as $application): ?>
+                    <?php foreach ($applications as $application): ?>
 
-                    <option value="<?= (int)$application["application_id"] ?>">
+                        <option value="<?= (int)$application["application_id"] ?>">
 
-                        Application #<?= (int)$application["application_id"] ?>
-                        - <?= e($application["application_status"]) ?>
+                            Application #<?= (int)$application["application_id"] ?>
+                            - <?= e($application["application_status"]) ?>
 
-                    </option>
+                        </option>
 
-                <?php endforeach; ?>
+                    <?php endforeach; ?>
 
-            </select>
+                </select>
 
-            <!-- Select broker -->
-            <label for="broker_id">Assign to Broker</label>
+                <!-- Select broker -->
+                <label for="broker_id">Assign to Broker</label>
 
-            <select id="broker_id"
+                <select id="broker_id"
                     name="broker_id"
                     required>
 
-                <option value="">Choose Broker</option>
+                    <option value="">Choose Broker</option>
 
-                <?php foreach ($brokers as $broker): ?>
+                    <?php foreach ($brokers as $broker): ?>
 
-                    <option value="<?= (int)$broker["broker_id"] ?>">
+                        <option value="<?= (int)$broker["broker_id"] ?>">
 
-                        <?= e(
-                            $broker["first_name"] . " " .
-                            $broker["last_name"]
-                        ) ?>
+                            <?= e(
+                                $broker["first_name"] . " " .
+                                    $broker["last_name"]
+                            ) ?>
 
-                    </option>
+                        </option>
 
-                <?php endforeach; ?>
+                    <?php endforeach; ?>
 
-            </select>
+                </select>
 
-            <!-- Task description -->
-            <label for="description">Task Description</label>
+                <!-- Task description -->
+                <label for="description">Task Description</label>
 
-            <textarea id="description"
-                      name="description"
-                      maxlength="255"
-                      placeholder="Describe the task to be completed"
-                      required></textarea>
+                <textarea id="description"
+                    name="description"
+                    maxlength="255"
+                    placeholder="Describe the task to be completed"
+                    required></textarea>
 
-            <!-- Due date -->
-            <label for="due_date">Due Date</label>
+                <!-- Due date -->
+                <label for="due_date">Due Date</label>
 
-            <input type="date"
-                   id="due_date"
-                   name="due_date"
-                   required>
+                <input type="date"
+                    id="due_date"
+                    name="due_date"
+                    required>
 
-            <!-- Task priority -->
-            <label for="priority">Priority</label>
+                <!-- Task priority -->
+                <label for="priority">Priority</label>
 
-            <select id="priority"
+                <select id="priority"
                     name="priority"
                     required>
 
-                <option value="">Choose Priority</option>
-                <option value="Low">Low</option>
-                <option value="Medium">Medium</option>
-                <option value="High">High</option>
+                    <option value="">Choose Priority</option>
+                    <option value="Low">Low</option>
+                    <option value="Medium">Medium</option>
+                    <option value="High">High</option>
 
-            </select>
+                </select>
 
-            <button type="submit" class="broker-submit-btn">
-                Create and Assign Task
-            </button>
+                <button type="submit" class="broker-submit-btn">
+                    Create and Assign Task
+                </button>
 
-        </form>
+            </form>
 
-    <?php endif; ?>
+        <?php endif; ?>
 
-    <!-- Page navigation -->
-    <p>
-        <a href="view_tasks.php" class="broker-back-btn">
-            View Broker Tasks
+        <!-- Page navigation -->
+        <p>
+            <a href="view_tasks.php" class="broker-back-btn">
+                View Broker Tasks
+            </a>
+        </p>
+
+        <a href="dashboard.php" class="broker-back-btn">
+            Back to Dashboard
         </a>
-    </p>
 
-    <a href="dashboard.php" class="broker-back-btn">
-        Back to Dashboard
-    </a>
-
-</main>
+    </main>
 
 </body>
+
 </html>

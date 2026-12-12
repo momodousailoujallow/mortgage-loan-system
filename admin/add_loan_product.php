@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -83,7 +82,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             (float)$value > 100
         ) {
             $errors[] = str_replace("_", " ", $field) .
-                        " must be between 0 and 100.";
+                " must be between 0 and 100.";
         }
     }
 
@@ -118,9 +117,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             // Clear the form after saving
             $product = array_fill_keys(
-                array_keys($product), ""
+                array_keys($product),
+                ""
             );
-
         } catch (PDOException $e) {
 
             // Product names must be unique
@@ -135,7 +134,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 }
 
 // Escape values before displaying them
-function e($value) {
+function e($value)
+{
     return htmlspecialchars(
         (string)$value,
         ENT_QUOTES,
@@ -145,6 +145,7 @@ function e($value) {
 ?>
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -155,108 +156,109 @@ function e($value) {
 
 <body class="admin-form-page">
 
-<main class="admin-form-card">
+    <main class="admin-form-card">
 
-    <h2>Add Loan Product</h2>
+        <h2>Add Loan Product</h2>
 
-    <p>Enter the mortgage loan product information.</p>
+        <p>Enter the mortgage loan product information.</p>
 
-    <!-- Display validation errors -->
-    <?php foreach ($errors as $error): ?>
+        <!-- Display validation errors -->
+        <?php foreach ($errors as $error): ?>
 
-        <p class="admin-error"><?= e($error) ?></p>
+            <p class="admin-error"><?= e($error) ?></p>
 
-    <?php endforeach; ?>
+        <?php endforeach; ?>
 
-    <!-- Display success message -->
-    <?php if ($success): ?>
+        <!-- Display success message -->
+        <?php if ($success): ?>
 
-        <p class="admin-success"><?= e($success) ?></p>
+            <p class="admin-success"><?= e($success) ?></p>
 
-    <?php endif; ?>
+        <?php endif; ?>
 
-    <!-- Loan product form -->
-    <form method="post" class="admin-form admin-loan-product-form">
+        <!-- Loan product form -->
+        <form method="post" class="admin-form admin-loan-product-form">
 
-        <!-- Security token -->
-        <input type="hidden"
-               name="csrf_token"
-               value="<?= e($_SESSION["csrf_token"]) ?>">
+            <!-- Security token -->
+            <input type="hidden"
+                name="csrf_token"
+                value="<?= e($_SESSION["csrf_token"]) ?>">
 
-        <label for="product_name">Product Name</label>
+            <label for="product_name">Product Name</label>
 
-        <input type="text"
-               id="product_name"
-               name="product_name"
-               maxlength="100"
-               placeholder="Conventional 30-Year"
-               value="<?= e($product["product_name"]) ?>"
-               required>
+            <input type="text"
+                id="product_name"
+                name="product_name"
+                maxlength="100"
+                placeholder="Conventional 30-Year"
+                value="<?= e($product["product_name"]) ?>"
+                required>
 
-        <label for="product_type">Product Type</label>
+            <label for="product_type">Product Type</label>
 
-        <input type="text"
-               id="product_type"
-               name="product_type"
-               maxlength="100"
-               placeholder="Conventional, FHA, VA, USDA"
-               value="<?= e($product["product_type"]) ?>"
-               required>
+            <input type="text"
+                id="product_type"
+                name="product_type"
+                maxlength="100"
+                placeholder="Conventional, FHA, VA, USDA"
+                value="<?= e($product["product_type"]) ?>"
+                required>
 
-        <label for="term_years">Loan Term (Years)</label>
+            <label for="term_years">Loan Term (Years)</label>
 
-        <input type="number"
-               id="term_years"
-               name="term_years"
-               min="1"
-               step="1"
-               value="<?= e($product["term_years"]) ?>"
-               required>
+            <input type="number"
+                id="term_years"
+                name="term_years"
+                min="1"
+                step="1"
+                value="<?= e($product["term_years"]) ?>"
+                required>
 
-        <label for="minimum_down_payment">
-            Minimum Down Payment (%)
-        </label>
+            <label for="minimum_down_payment">
+                Minimum Down Payment (%)
+            </label>
 
-        <input type="number"
-               id="minimum_down_payment"
-               name="minimum_down_payment"
-               min="0"
-               max="100"
-               step="0.01"
-               value="<?= e($product["minimum_down_payment"]) ?>"
-               required>
+            <input type="number"
+                id="minimum_down_payment"
+                name="minimum_down_payment"
+                min="0"
+                max="100"
+                step="0.01"
+                value="<?= e($product["minimum_down_payment"]) ?>"
+                required>
 
-        <label for="base_interest_rate">
-            Base Interest Rate (%)
-        </label>
+            <label for="base_interest_rate">
+                Base Interest Rate (%)
+            </label>
 
-        <input type="number"
-               id="base_interest_rate"
-               name="base_interest_rate"
-               min="0"
-               max="100"
-               step="0.01"
-               value="<?= e($product["base_interest_rate"]) ?>"
-               required>
+            <input type="number"
+                id="base_interest_rate"
+                name="base_interest_rate"
+                min="0"
+                max="100"
+                step="0.01"
+                value="<?= e($product["base_interest_rate"]) ?>"
+                required>
 
-        <button type="submit" class="admin-submit-btn">
-            Add Loan Product
-        </button>
+            <button type="submit" class="admin-submit-btn">
+                Add Loan Product
+            </button>
 
-    </form>
+        </form>
 
-    <!-- Page navigation -->
-    <p>
-        <a href="view_loan_products.php" class="admin-back-btn">
-            View Loan Products
+        <!-- Page navigation -->
+        <p>
+            <a href="view_loan_products.php" class="admin-back-btn">
+                View Loan Products
+            </a>
+        </p>
+
+        <a href="dashboard.php" class="admin-back-btn">
+            Back to Dashboard
         </a>
-    </p>
 
-    <a href="dashboard.php" class="admin-back-btn">
-        Back to Dashboard
-    </a>
-
-</main>
+    </main>
 
 </body>
+
 </html>

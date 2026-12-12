@@ -1,8 +1,10 @@
 <?php
 // Check whether the signed-in staff account still exists
-if (session_status() === PHP_SESSION_ACTIVE &&
+if (
+    session_status() === PHP_SESSION_ACTIVE &&
     isset($_SESSION["user_id"]) &&
-    in_array($_SESSION["role"] ?? "", ["admin", "supervisor", "broker"], true)) {
+    in_array($_SESSION["role"] ?? "", ["admin", "supervisor", "broker"], true)
+) {
 
     $staffSessionStmt = $pdo->prepare(
         "SELECT broker_id FROM mortgage_app.broker

@@ -1,4 +1,3 @@
-
 <?php
 // Start or resume session
 session_start();
@@ -32,6 +31,7 @@ $brokers = $stmt->fetchAll();
 ?>
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -43,207 +43,206 @@ $brokers = $stmt->fetchAll();
 
 <body class="broker-table-page">
 
-<main class="broker-table-card">
+    <main class="broker-table-card">
 
-    <h2>My Supervised Brokers</h2>
+        <h2>My Supervised Brokers</h2>
 
-    <p>View and search brokers assigned to your team.</p>
+        <p>View and search brokers assigned to your team.</p>
 
-    <!-- Search brokers -->
-    <div class="broker-search">
+        <!-- Search brokers -->
+        <div class="broker-search">
 
-        <label for="brokerSearch">Search Brokers</label>
+            <label for="brokerSearch">Search Brokers</label>
 
-        <input type="search"
-               id="brokerSearch"
-               placeholder="Enter broker name or email"
-               autocomplete="off">
-
-    </div>
-
-    <!-- AJAX search results -->
-    <div id="searchResults"
-         class="broker-search-results"
-         aria-live="polite">
-    </div>
-
-    <?php if (empty($brokers)): ?>
-
-        <p>No brokers assigned to you yet.</p>
-
-    <?php else: ?>
-
-        <!-- Display supervised brokers -->
-        <div class="broker-table-wrapper">
-
-            <table class="broker-table broker-team-table">
-
-                <tr>
-                    <th>Broker ID</th>
-                    <th>First Name</th>
-                    <th>Last Name</th>
-                    <th>Email</th>
-                    <th>View Profile</th>
-                </tr>
-
-                <?php foreach ($brokers as $broker): ?>
-
-                    <tr>
-
-                        <td><?= (int)$broker["broker_id"] ?></td>
-
-                        <td>
-                            <?= htmlspecialchars(
-                                $broker["first_name"],
-                                ENT_QUOTES,
-                                "UTF-8"
-                            ) ?>
-                        </td>
-
-                        <td>
-                            <?= htmlspecialchars(
-                                $broker["last_name"],
-                                ENT_QUOTES,
-                                "UTF-8"
-                            ) ?>
-                        </td>
-
-                        <td>
-                            <?= htmlspecialchars(
-                                $broker["email"],
-                                ENT_QUOTES,
-                                "UTF-8"
-                            ) ?>
-                        </td>
-
-                        <td>
-
-                            <a href="view_broker.php?id=<?= (int)$broker["broker_id"] ?>">
-                                View Profile
-                            </a>
-
-                        </td>
-
-                    </tr>
-
-                <?php endforeach; ?>
-
-            </table>
+            <input type="search"
+                id="brokerSearch"
+                placeholder="Enter broker name or email"
+                autocomplete="off">
 
         </div>
 
-    <?php endif; ?>
+        <!-- AJAX search results -->
+        <div id="searchResults"
+            class="broker-search-results"
+            aria-live="polite">
+        </div>
 
-    <!-- Page navigation -->
-    <div class="broker-table-actions">
+        <?php if (empty($brokers)): ?>
 
-        <a href="dashboard.php">Back to Dashboard</a>
+            <p>No brokers assigned to you yet.</p>
 
-    </div>
+        <?php else: ?>
 
-</main>
+            <!-- Display supervised brokers -->
+            <div class="broker-table-wrapper">
 
-<script>
+                <table class="broker-table broker-team-table">
 
-// Get the search box and results area
-const searchInput = document.getElementById("brokerSearch");
-const results = document.getElementById("searchResults");
-const brokersTable = document.querySelector(".broker-team-table");
+                    <tr>
+                        <th>Broker ID</th>
+                        <th>First Name</th>
+                        <th>Last Name</th>
+                        <th>Email</th>
+                        <th>View Profile</th>
+                    </tr>
 
-let searchTimer;
+                    <?php foreach ($brokers as $broker): ?>
 
-// Search when the supervisor types
-searchInput.addEventListener("input", function () {
+                        <tr>
 
-    clearTimeout(searchTimer);
+                            <td><?= (int)$broker["broker_id"] ?></td>
 
-    const search = searchInput.value.trim();
+                            <td>
+                                <?= htmlspecialchars(
+                                    $broker["first_name"],
+                                    ENT_QUOTES,
+                                    "UTF-8"
+                                ) ?>
+                            </td>
 
-    results.replaceChildren();
+                            <td>
+                                <?= htmlspecialchars(
+                                    $broker["last_name"],
+                                    ENT_QUOTES,
+                                    "UTF-8"
+                                ) ?>
+                            </td>
 
-    // Hide the original table while searching
-    if (brokersTable) {
-        brokersTable.hidden = search !== "";
-    }
+                            <td>
+                                <?= htmlspecialchars(
+                                    $broker["email"],
+                                    ENT_QUOTES,
+                                    "UTF-8"
+                                ) ?>
+                            </td>
 
-    if (search === "") {
-        return;
-    }
+                            <td>
 
-    // Wait briefly before sending the request
-    searchTimer = setTimeout(async function () {
+                                <a href="view_broker.php?id=<?= (int)$broker["broker_id"] ?>">
+                                    View Profile
+                                </a>
 
-        try {
+                            </td>
 
-            // Send AJAX request
-            const response = await fetch(
-                "search_brokers.php?search=" +
-                encodeURIComponent(search)
-            );
+                        </tr>
 
-            if (!response.ok) {
-                throw new Error("Search failed");
-            }
+                    <?php endforeach; ?>
 
-            const brokers = await response.json();
+                </table>
 
-            // Ignore outdated search results
-            if (searchInput.value.trim() !== search) {
-                return;
-            }
+            </div>
+
+        <?php endif; ?>
+
+        <!-- Page navigation -->
+        <div class="broker-table-actions">
+
+            <a href="dashboard.php">Back to Dashboard</a>
+
+        </div>
+
+    </main>
+
+    <script>
+        // Get the search box and results area
+        const searchInput = document.getElementById("brokerSearch");
+        const results = document.getElementById("searchResults");
+        const brokersTable = document.querySelector(".broker-team-table");
+
+        let searchTimer;
+
+        // Search when the supervisor types
+        searchInput.addEventListener("input", function() {
+
+            clearTimeout(searchTimer);
+
+            const search = searchInput.value.trim();
 
             results.replaceChildren();
 
-            if (brokers.length === 0) {
-
-                results.textContent = "No matching brokers found.";
-                return;
-
+            // Hide the original table while searching
+            if (brokersTable) {
+                brokersTable.hidden = search !== "";
             }
 
-            const list = document.createElement("ul");
+            if (search === "") {
+                return;
+            }
 
-            brokers.forEach(function (broker) {
+            // Wait briefly before sending the request
+            searchTimer = setTimeout(async function() {
 
-                const item = document.createElement("li");
-                const link = document.createElement("a");
+                try {
 
-                // Validate broker ID
-                const brokerId = Number(broker.broker_id);
+                    // Send AJAX request
+                    const response = await fetch(
+                        "search_brokers.php?search=" +
+                        encodeURIComponent(search)
+                    );
 
-                if (!Number.isSafeInteger(brokerId) || brokerId <= 0) {
-                    return;
+                    if (!response.ok) {
+                        throw new Error("Search failed");
+                    }
+
+                    const brokers = await response.json();
+
+                    // Ignore outdated search results
+                    if (searchInput.value.trim() !== search) {
+                        return;
+                    }
+
+                    results.replaceChildren();
+
+                    if (brokers.length === 0) {
+
+                        results.textContent = "No matching brokers found.";
+                        return;
+
+                    }
+
+                    const list = document.createElement("ul");
+
+                    brokers.forEach(function(broker) {
+
+                        const item = document.createElement("li");
+                        const link = document.createElement("a");
+
+                        // Validate broker ID
+                        const brokerId = Number(broker.broker_id);
+
+                        if (!Number.isSafeInteger(brokerId) || brokerId <= 0) {
+                            return;
+                        }
+
+                        // Link to broker profile
+                        link.href = "view_broker.php?id=" + brokerId;
+
+                        // Display broker information safely
+                        link.textContent =
+                            broker.first_name + " " +
+                            broker.last_name + " (" +
+                            broker.email + ")";
+
+                        item.appendChild(link);
+                        list.appendChild(item);
+
+                    });
+
+                    results.appendChild(list);
+
+                } catch (error) {
+
+                    if (searchInput.value.trim() === search) {
+                        results.textContent = "Unable to search brokers.";
+                    }
+
                 }
 
-                // Link to broker profile
-                link.href = "view_broker.php?id=" + brokerId;
+            }, 300);
 
-                // Display broker information safely
-                link.textContent =
-                    broker.first_name + " " +
-                    broker.last_name + " (" +
-                    broker.email + ")";
-
-                item.appendChild(link);
-                list.appendChild(item);
-
-            });
-
-            results.appendChild(list);
-
-        } catch (error) {
-
-            if (searchInput.value.trim() === search) {
-                results.textContent = "Unable to search brokers.";
-            }
-
-        }
-
-    }, 300);
-
-});
-
-</script>
+        });
+    </script>
 
 </body>
+
 </html>
