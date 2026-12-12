@@ -390,7 +390,9 @@ try {
 
             <p>
                 All requested documents must be verified and a
-                loan quote must be selected before closing.
+                loan quote must be selected before closing. 
+                And also an agreed loan quote must be confirmed by the staff member who created it.
+                Once closed, the application cannot be reopened.
             </p>
 
             <form action="close_application.php"

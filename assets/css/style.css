@@ -2072,4 +2072,73 @@ body.dashboard-page {
 }
 
 
+/* LOAN QUOTE RESPONSES */
+
+.borrower-quote-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* Quote action buttons */
+
+.borrower-accept-btn,
+.borrower-reject-btn {
+    color: var(--white);
+    padding: 10px 15px;
+    border: none;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.borrower-accept-btn {
+    background-color: var(--teal);
+}
+
+.borrower-reject-btn {
+    background-color: var(--navy);
+}
+
+.borrower-accept-btn:hover {
+    background-color: var(--navy);
+}
+
+.borrower-reject-btn:hover {
+    background-color: var(--teal);
+}
+
+/* Quote response status */
+
+.quote-accepted,
+.quote-rejected,
+.quote-pending {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.quote-accepted {
+    background-color: #DCFCE7;
+    color: #166534;
+}
+
+.quote-rejected {
+    background-color: #FEE2E2;
+    color: #991B1B;
+}
+
+.quote-pending {
+    background-color: #FEF3C7;
+    color: #92400E;
+}
+
+
+
+
 

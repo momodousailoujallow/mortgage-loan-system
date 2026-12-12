@@ -10,7 +10,6 @@ if (
     exit;
 }
 
-// Get borrower and application IDs
 $borrowerId = (int)$_SESSION["user_id"];
 
 $applicationId = filter_input(
@@ -19,13 +18,17 @@ $applicationId = filter_input(
     FILTER_VALIDATE_INT
 );
 
-// Validate application ID
 if (!$applicationId || $applicationId <= 0) {
     http_response_code(400);
     exit("Invalid application ID.");
 }
 
-// Escape information before displaying it
+// Generate a security token
+if (empty($_SESSION["csrf_token"])) {
+    $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
+}
+
+// Safely display information
 function e($value) {
     return htmlspecialchars(
         (string)($value ?? ""),
@@ -36,22 +39,35 @@ function e($value) {
 
 try {
 
-    // Connect to PostgreSQL
     require __DIR__ . "/../includes/db.php";
 
-    // Check that the application belongs to this borrower
+    $isPost = $_SERVER["REQUEST_METHOD"] === "POST";
+
+    if ($isPost) {
+        $pdo->beginTransaction();
+    }
+
+    // Retrieve the borrower's application
     $sql = "SELECT a.application_id,
                    a.requested_loan_amount,
                    a.application_status
 
             FROM mortgage_app.loanapplication AS a
 
-            JOIN mortgage_app.submits AS s
-                ON a.application_id = s.application_id
-
             WHERE a.application_id = :application_id
-            AND s.borrower_id = :borrower_id
-            AND a.application_status <> 'Draft'";
+            AND a.application_status <> 'Draft'
+
+            AND EXISTS (
+                SELECT 1
+                FROM mortgage_app.submits AS s
+                WHERE s.application_id = a.application_id
+                AND s.borrower_id = :borrower_id
+            )";
+
+    // Lock the application during updates
+    if ($isPost) {
+        $sql .= " FOR UPDATE OF a";
+    }
 
     $stmt = $pdo->prepare($sql);
 
@@ -62,14 +78,162 @@ try {
 
     $application = $stmt->fetch();
 
-    // Prevent unauthorized access
     if (!$application) {
+
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+
         http_response_code(404);
         exit("Application not found.");
     }
 
-    // Retrieve loan quotes for this borrower's application
+    // Check whether staff have confirmed a quote
+    $sql = "SELECT COUNT(*)
+            FROM mortgage_app.applicationloanproduct
+            WHERE application_id = :application_id
+            AND staff_confirmed_at IS NOT NULL";
+
+    $stmt = $pdo->prepare($sql);
+
+    $stmt->execute([
+        "application_id" => $applicationId
+    ]);
+
+    $finalized = (int)$stmt->fetchColumn() > 0;
+
+    // Allow responses before staff confirmation
+    $canRespond = !$finalized &&
+        in_array(
+            $application["application_status"],
+            ["Pending", "Submitted", "Under Review", "Approved"],
+            true
+        );
+
+    // Process borrower responses
+    if ($isPost) {
+
+        $token = $_POST["csrf_token"] ?? "";
+        $response = $_POST["response"] ?? "";
+
+        $productId = filter_input(
+            INPUT_POST,
+            "product_id",
+            FILTER_VALIDATE_INT
+        );
+
+        // Validate the security token and permission
+        if (
+            !$canRespond ||
+            !is_string($token) ||
+            !hash_equals($_SESSION["csrf_token"], $token)
+        ) {
+            $pdo->rollBack();
+            http_response_code(403);
+            exit("Invalid request or access denied.");
+        }
+
+        // Validate the selected product and response
+        if (
+            !$productId ||
+            $productId <= 0 ||
+            !in_array($response, ["Accepted", "Rejected"], true)
+        ) {
+            $pdo->rollBack();
+            exit("Invalid quote response.");
+        }
+
+        // Ensure the quote belongs to this application
+        $sql = "SELECT product_id
+                FROM mortgage_app.applicationloanproduct
+                WHERE application_id = :application_id
+                AND product_id = :product_id";
+
+        $stmt = $pdo->prepare($sql);
+
+        $stmt->execute([
+            "application_id" => $applicationId,
+            "product_id" => $productId
+        ]);
+
+        if (!$stmt->fetchColumn()) {
+            $pdo->rollBack();
+            exit("Loan quote not found.");
+        }
+
+        // Accepting another quote replaces the previous acceptance
+        if ($response === "Accepted") {
+
+            $sql = "UPDATE mortgage_app.quote_response
+
+                    SET response = 'Rejected',
+                        responded_at = CURRENT_TIMESTAMP
+
+                    WHERE application_id = :application_id
+                    AND borrower_id = :borrower_id
+                    AND product_id <> :product_id
+                    AND response = 'Accepted'";
+
+            $stmt = $pdo->prepare($sql);
+
+            $stmt->execute([
+                "application_id" => $applicationId,
+                "borrower_id" => $borrowerId,
+                "product_id" => $productId
+            ]);
+        }
+
+        // Save the borrower's response
+        $sql = "INSERT INTO mortgage_app.quote_response
+                (
+                    application_id,
+                    product_id,
+                    borrower_id,
+                    response
+                )
+                VALUES
+                (
+                    :application_id,
+                    :product_id,
+                    :borrower_id,
+                    :response
+                )
+
+                ON CONFLICT (
+                    application_id,
+                    product_id,
+                    borrower_id
+                )
+
+                DO UPDATE SET
+                    response = EXCLUDED.response,
+                    responded_at = CURRENT_TIMESTAMP";
+
+        $stmt = $pdo->prepare($sql);
+
+        $stmt->execute([
+            "application_id" => $applicationId,
+            "product_id" => $productId,
+            "borrower_id" => $borrowerId,
+            "response" => $response
+        ]);
+
+        $pdo->commit();
+
+        $_SESSION["quote_response_success"] =
+            "Quote response saved successfully!";
+
+        header(
+            "Location: application_products.php?id=" .
+            $applicationId
+        );
+
+        exit;
+    }
+
+    // Retrieve available loan quotes and borrower responses
     $sql = "SELECT
+                q.product_id,
                 p.product_name,
                 p.product_type,
                 p.term_years,
@@ -77,23 +241,29 @@ try {
                 q.quoted_loan_amount,
                 q.quoted_date,
 
+                COALESCE(r.response, 'Pending') AS response,
+
                 CASE
-                    WHEN q.is_selected THEN 'Yes'
-                    ELSE 'No'
-                END AS selected
+                    WHEN q.staff_confirmed_at IS NOT NULL
+                        THEN 'Confirmed'
+                    WHEN q.is_selected
+                        THEN 'Previously Selected'
+                    ELSE 'Not Confirmed'
+                END AS confirmation
 
             FROM mortgage_app.applicationloanproduct AS q
 
             JOIN mortgage_app.loanproduct AS p
                 ON q.product_id = p.product_id
 
-            JOIN mortgage_app.submits AS s
-                ON q.application_id = s.application_id
+            LEFT JOIN mortgage_app.quote_response AS r
+                ON r.application_id = q.application_id
+                AND r.product_id = q.product_id
+                AND r.borrower_id = :borrower_id
 
             WHERE q.application_id = :application_id
-            AND s.borrower_id = :borrower_id
 
-            ORDER BY q.is_selected DESC, p.product_name";
+            ORDER BY p.product_name";
 
     $stmt = $pdo->prepare($sql);
 
@@ -106,20 +276,24 @@ try {
 
 } catch (PDOException $e) {
 
-    // Record database errors privately
+    if (isset($pdo) && $pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+
     error_log($e->getMessage());
 
     http_response_code(500);
-    exit("Unable to retrieve loan quotes.");
+    exit("Unable to manage loan quotes.");
 }
 ?>
-
 
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
 
     <title>My Loan Quotes | SailouMortgage</title>
 
@@ -132,31 +306,44 @@ try {
 
     <h2>Loan Quotes for Application #<?= (int)$applicationId ?></h2>
 
-    <p>View mortgage loan products offered by your broker.</p>
+    <p>Review, accept or reject available mortgage loan quotes.</p>
 
-    <!-- Application information -->
-    <section class="borrower-app-section">
+    <p>
+        <strong>Requested Loan Amount:</strong>
 
-        <p>
-            <strong>Requested Loan Amount:</strong>
+        $<?= number_format(
+            (float)$application["requested_loan_amount"], 2
+        ) ?>
+    </p>
 
-            $<?= number_format(
-                (float)$application["requested_loan_amount"], 2
-            ) ?>
+    <p>
+        <strong>Application Status:</strong>
+
+        <?= e($application["application_status"]) ?>
+    </p>
+
+    <!-- Display success message -->
+    <?php if (isset($_SESSION["quote_response_success"])): ?>
+
+        <p class="borrower-success">
+            <?= e($_SESSION["quote_response_success"]) ?>
         </p>
 
-        <p>
-            <strong>Application Status:</strong>
-            <?= e($application["application_status"]) ?>
+        <?php unset($_SESSION["quote_response_success"]); ?>
+
+    <?php endif; ?>
+
+    <?php if ($finalized): ?>
+
+        <p class="borrower-success">
+            Staff have confirmed the agreed loan quote.
         </p>
 
-    </section>
-
-    <h3>Available Loan Quotes</h3>
+    <?php endif; ?>
 
     <?php if (empty($quotes)): ?>
 
-        <p>Your broker has not added any loan quotes yet.</p>
+        <p>No loan quotes have been added yet.</p>
 
     <?php else: ?>
 
@@ -171,7 +358,9 @@ try {
                     <th>Interest Rate</th>
                     <th>Loan Amount</th>
                     <th>Quote Date</th>
-                    <th>Selected</th>
+                    <th>My Response</th>
+                    <th>Staff Confirmation</th>
+                    <th>Actions</th>
                 </tr>
 
                 <?php foreach ($quotes as $quote): ?>
@@ -182,7 +371,9 @@ try {
 
                         <td><?= e($quote["product_type"]) ?></td>
 
-                        <td><?= (int)$quote["term_years"] ?> Years</td>
+                        <td>
+                            <?= (int)$quote["term_years"] ?> Years
+                        </td>
 
                         <td>
                             <?= number_format(
@@ -199,16 +390,64 @@ try {
                         <td><?= e($quote["quoted_date"]) ?></td>
 
                         <td>
+                            <span class="quote-<?= strtolower($quote["response"]) ?>">
+                                <?= e($quote["response"]) ?>
+                            </span>
+                        </td>
 
-                            <?php if ($quote["selected"] === "Yes"): ?>
+                        <td>
+                            <?= e($quote["confirmation"]) ?>
+                        </td>
 
-                                <span class="borrower-selected-quote">
-                                    Selected
-                                </span>
+                        <td>
+
+                            <?php if ($canRespond): ?>
+
+                                <form method="post"
+                                      class="borrower-quote-actions">
+
+                                    <input type="hidden"
+                                           name="csrf_token"
+                                           value="<?= e($_SESSION["csrf_token"]) ?>">
+
+                                    <input type="hidden"
+                                           name="product_id"
+                                           value="<?= (int)$quote["product_id"] ?>">
+
+                                    <?php if ($quote["response"] !== "Accepted"): ?>
+
+                                        <button type="submit"
+                                                name="response"
+                                                value="Accepted"
+                                                class="borrower-accept-btn"
+                                                onclick="return confirm(
+                                                    'Accept this quote? This replaces any previous acceptance.'
+                                                );">
+
+                                            Accept
+
+                                        </button>
+
+                                    <?php endif; ?>
+
+                                    <?php if ($quote["response"] !== "Rejected"): ?>
+
+                                        <button type="submit"
+                                                name="response"
+                                                value="Rejected"
+                                                class="borrower-reject-btn">
+
+                                            Reject
+
+                                        </button>
+
+                                    <?php endif; ?>
+
+                                </form>
 
                             <?php else: ?>
 
-                                Not Selected
+                                No further action
 
                             <?php endif; ?>
 
@@ -224,14 +463,20 @@ try {
 
     <?php endif; ?>
 
-    <p>Loan quotes are illustrative and subject to final approval.</p>
+    <p>
+        Accepting a loan quote records your preferred offer.
+        It does not mean your mortgage has been approved.
+    </p>
 
-    <!-- Page navigation -->
     <div class="borrower-page-actions">
 
-        <a href="my_applications.php">Back to My Applications</a>
+        <a href="my_applications.php">
+            Back to My Applications
+        </a>
 
-        <a href="dashboard.php">Back to Dashboard</a>
+        <a href="dashboard.php">
+            Back to Dashboard
+        </a>
 
     </div>
 

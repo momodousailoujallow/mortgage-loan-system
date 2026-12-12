@@ -72,6 +72,7 @@ try {
                 FROM mortgage_app.applicationloanproduct AS q
                 WHERE q.application_id = a.application_id
                 AND q.is_selected = TRUE
+                AND q.staff_confirmed_at IS NOT NULL
             )
 
             -- Check that all requested documents are verified

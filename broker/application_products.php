@@ -4,7 +4,11 @@ session_start();
 // Allow brokers and supervisors only
 if (
     !isset($_SESSION["user_id"]) ||
-    !in_array($_SESSION["role"] ?? "", ["broker", "supervisor"], true)
+    !in_array(
+        $_SESSION["role"] ?? "",
+        ["broker", "supervisor"],
+        true
+    )
 ) {
     header("Location: ../login.php?role=broker");
     exit;
@@ -13,7 +17,6 @@ if (
 $brokerId = (int)$_SESSION["user_id"];
 $role = $_SESSION["role"];
 
-// Get the application ID
 $applicationId = filter_input(
     INPUT_GET,
     "id",
@@ -30,9 +33,6 @@ if (empty($_SESSION["csrf_token"])) {
     $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
 }
 
-$error = "";
-
-// Safely display information
 function e($value) {
     return htmlspecialchars(
         (string)($value ?? ""),
@@ -42,16 +42,16 @@ function e($value) {
 }
 
 try {
+
     require __DIR__ . "/../includes/db.php";
 
     $isPost = $_SERVER["REQUEST_METHOD"] === "POST";
 
-    // Start a transaction when modifying data
     if ($isPost) {
         $pdo->beginTransaction();
     }
 
-    // Retrieve application information
+    // Retrieve the application
     $sql = "SELECT application_id,
                    broker_id,
                    supervisor_id,
@@ -63,7 +63,6 @@ try {
             WHERE application_id = :application_id
             AND application_status <> 'Draft'";
 
-    // Lock the application during updates
     if ($isPost) {
         $sql .= " FOR UPDATE";
     }
@@ -76,7 +75,7 @@ try {
 
     $application = $stmt->fetch();
 
-    // Check permission to access this application
+    // Check staff access
     if (
         !$application ||
         (
@@ -87,16 +86,31 @@ try {
             )
         )
     ) {
+
         if ($pdo->inTransaction()) {
             $pdo->rollBack();
         }
 
-        http_response_code(404);
+        http_response_code(403);
         exit("Application not found or access denied.");
     }
 
-    // Only the assigned broker can modify loan quotes
-    $canManage =
+    // Check whether a quote has been confirmed
+    $sql = "SELECT COUNT(*)
+            FROM mortgage_app.applicationloanproduct
+            WHERE application_id = :application_id
+            AND staff_confirmed_at IS NOT NULL";
+
+    $stmt = $pdo->prepare($sql);
+
+    $stmt->execute([
+        "application_id" => $applicationId
+    ]);
+
+    $finalized = (int)$stmt->fetchColumn() > 0;
+
+    // Determine staff permissions
+    $canManage = !$finalized &&
         (int)$application["broker_id"] === $brokerId &&
         in_array(
             $application["application_status"],
@@ -104,22 +118,17 @@ try {
             true
         );
 
-    // Process form submission
+    $canConfirm = !$finalized &&
+        in_array(
+            $application["application_status"],
+            ["Submitted", "Pending", "Under Review", "Approved"],
+            true
+        );
+
+    // Process submitted forms
     if ($isPost) {
 
         $token = $_POST["csrf_token"] ?? "";
-
-        // Validate security token and permission
-        if (
-            !$canManage ||
-            !is_string($token) ||
-            !hash_equals($_SESSION["csrf_token"], $token)
-        ) {
-            $pdo->rollBack();
-            http_response_code(403);
-            exit("Invalid request or access denied.");
-        }
-
         $action = $_POST["action"] ?? "";
 
         $productId = filter_input(
@@ -128,15 +137,28 @@ try {
             FILTER_VALIDATE_INT
         );
 
+        // Validate request and permission
+        if (
+            !is_string($token) ||
+            !hash_equals($_SESSION["csrf_token"], $token) ||
+            !(
+                ($action === "add" && $canManage) ||
+                ($action === "select" && $canConfirm)
+            )
+        ) {
+            $pdo->rollBack();
+            http_response_code(403);
+            exit("Invalid request or access denied.");
+        }
+
         if (!$productId || $productId <= 0) {
             $pdo->rollBack();
             exit("Invalid loan product.");
         }
 
-        // Add a new loan quote
+        // Add a loan quote
         if ($action === "add") {
 
-            // Use the product's base rate and requested loan amount
             $sql = "INSERT INTO mortgage_app.applicationloanproduct
                     (
                         application_id,
@@ -166,24 +188,70 @@ try {
 
             $stmt->execute([
                 "application_id" => $applicationId,
-                "loan_amount" =>
-                    $application["requested_loan_amount"],
+                "loan_amount" => $application["requested_loan_amount"],
                 "product_id" => $productId
             ]);
 
             if ($stmt->rowCount() !== 1) {
                 $pdo->rollBack();
-                exit("Product unavailable or already quoted.");
+                exit("Loan product unavailable or already quoted.");
             }
 
             $message = "Loan quote added successfully!";
 
         } elseif ($action === "select") {
 
-            // Remove the previous product selection
+            // Ensure every borrower has accepted the quote
+            $sql = "SELECT q.product_id
+
+                    FROM mortgage_app.applicationloanproduct AS q
+
+                    WHERE q.application_id = :application_id
+                    AND q.product_id = :product_id
+
+                    AND EXISTS (
+                        SELECT 1
+                        FROM mortgage_app.submits AS s
+                        WHERE s.application_id = q.application_id
+                    )
+
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM mortgage_app.submits AS s
+                        WHERE s.application_id = q.application_id
+
+                        AND NOT EXISTS (
+                            SELECT 1
+                            FROM mortgage_app.quote_response AS r
+
+                            WHERE r.application_id = q.application_id
+                            AND r.product_id = q.product_id
+                            AND r.borrower_id = s.borrower_id
+                            AND r.response = 'Accepted'
+                        )
+                    )";
+
+            $stmt = $pdo->prepare($sql);
+
+            $stmt->execute([
+                "application_id" => $applicationId,
+                "product_id" => $productId
+            ]);
+
+            if (!$stmt->fetchColumn()) {
+
+                $pdo->rollBack();
+
+                http_response_code(409);
+
+                exit("All borrowers must accept this loan quote first.");
+            }
+
+            // Remove previous staff selections
             $sql = "UPDATE mortgage_app.applicationloanproduct
 
-                    SET is_selected = FALSE
+                    SET is_selected = FALSE,
+                        staff_confirmed_at = NULL
 
                     WHERE application_id = :application_id";
 
@@ -193,10 +261,11 @@ try {
                 "application_id" => $applicationId
             ]);
 
-            // Select the requested loan product
+            // Confirm the agreed loan quote
             $sql = "UPDATE mortgage_app.applicationloanproduct
 
-                    SET is_selected = TRUE
+                    SET is_selected = TRUE,
+                        staff_confirmed_at = CURRENT_TIMESTAMP
 
                     WHERE application_id = :application_id
                     AND product_id = :product_id";
@@ -213,14 +282,7 @@ try {
                 exit("Loan quote not found.");
             }
 
-            $message = "Loan product selected successfully!";
-
-        } else {
-
-            $pdo->rollBack();
-
-            http_response_code(400);
-            exit("Invalid action.");
+            $message = "Agreed loan quote confirmed successfully!";
         }
 
         // Save database changes
@@ -228,7 +290,6 @@ try {
 
         $_SESSION["product_success"] = $message;
 
-        // Return to the loan products page
         header(
             "Location: application_products.php?id=" .
             $applicationId
@@ -237,20 +298,19 @@ try {
         exit;
     }
 
-    // Retrieve products that have not been quoted yet
-    $sql = "SELECT p.product_id,
-                   p.product_name,
-                   p.product_type,
-                   p.term_years,
-                   p.minimum_down_payment,
-                   p.base_interest_rate
+    // Retrieve products not yet quoted
+    $sql = "SELECT
+                p.product_id,
+                p.product_name,
+                p.product_type,
+                p.term_years,
+                p.base_interest_rate
 
             FROM mortgage_app.loanproduct AS p
 
             WHERE NOT EXISTS (
                 SELECT 1
                 FROM mortgage_app.applicationloanproduct AS q
-
                 WHERE q.product_id = p.product_id
                 AND q.application_id = :application_id
             )
@@ -265,20 +325,45 @@ try {
 
     $products = $stmt->fetchAll();
 
-    // Retrieve loan quotes for this application
-    $sql = "SELECT q.product_id,
-                   p.product_name,
-                   p.product_type,
-                   p.term_years,
-                   p.minimum_down_payment,
-                   q.quoted_interest_rate,
-                   q.quoted_loan_amount,
-                   q.quoted_date,
+    // Retrieve quotes and borrower response counts
+    $sql = "SELECT
+                q.product_id,
+                p.product_name,
+                p.product_type,
+                p.term_years,
+                q.quoted_interest_rate,
+                q.quoted_loan_amount,
+                q.quoted_date,
 
-                   CASE
-                       WHEN q.is_selected THEN 'Yes'
-                       ELSE 'No'
-                   END AS selected
+                CASE
+                    WHEN q.staff_confirmed_at IS NOT NULL
+                        THEN 'Confirmed'
+                    WHEN q.is_selected
+                        THEN 'Previously Selected'
+                    ELSE 'Not Confirmed'
+                END AS confirmation,
+
+                (
+                    SELECT COUNT(*)
+                    FROM mortgage_app.submits AS s
+                    WHERE s.application_id = q.application_id
+                ) AS borrower_count,
+
+                (
+                    SELECT COUNT(*)
+                    FROM mortgage_app.quote_response AS r
+                    WHERE r.application_id = q.application_id
+                    AND r.product_id = q.product_id
+                    AND r.response = 'Accepted'
+                ) AS accepted_count,
+
+                (
+                    SELECT COUNT(*)
+                    FROM mortgage_app.quote_response AS r
+                    WHERE r.application_id = q.application_id
+                    AND r.product_id = q.product_id
+                    AND r.response = 'Rejected'
+                ) AS rejected_count
 
             FROM mortgage_app.applicationloanproduct AS q
 
@@ -299,7 +384,6 @@ try {
 
 } catch (PDOException $e) {
 
-    // Cancel changes if an error occurs
     if (isset($pdo) && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
@@ -307,15 +391,18 @@ try {
     error_log($e->getMessage());
 
     http_response_code(500);
-    exit("Unable to manage loan products.");
+    exit("Unable to manage loan quotes.");
 }
 ?>
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
 
     <title>Application Loan Quotes | SailouMortgage</title>
 
@@ -328,9 +415,8 @@ try {
 
     <h2>Loan Quotes for Application #<?= (int)$applicationId ?></h2>
 
-    <p>Prepare and manage mortgage loan quotes for this application.</p>
+    <p>Prepare loan quotes and review borrower responses.</p>
 
-    <!-- Requested loan amount -->
     <section class="broker-app-section">
 
         <p>
@@ -339,6 +425,12 @@ try {
             $<?= number_format(
                 (float)$application["requested_loan_amount"], 2
             ) ?>
+        </p>
+
+        <p>
+            <strong>Application Status:</strong>
+
+            <?= e($application["application_status"]) ?>
         </p>
 
     </section>
@@ -354,51 +446,66 @@ try {
 
     <?php endif; ?>
 
-    <!-- Add a loan quote -->
+    <!-- Add loan quote -->
     <?php if ($canManage): ?>
 
         <section class="broker-quote-section">
 
             <h3>Add Loan Quote</h3>
 
-            <p>Select a loan product to create a quote for this application.</p>
+            <?php if (empty($products)): ?>
 
-            <form method="post" class="broker-form broker-quote-form">
+                <p>All available loan products have already been quoted.</p>
 
-                <!-- Security token -->
-                <input type="hidden"
-                       name="csrf_token"
-                       value="<?= e($_SESSION["csrf_token"]) ?>">
+            <?php else: ?>
 
-                <input type="hidden"
-                       name="action"
-                       value="add">
+                <form method="post"
+                      class="broker-form broker-quote-form">
 
-                <label for="product_id">Loan Product</label>
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="<?= e($_SESSION["csrf_token"]) ?>">
 
-                <select name="product_id" id="product_id" required>
+                    <input type="hidden"
+                           name="action"
+                           value="add">
 
-                    <option value="">Select Loan Product</option>
+                    <label for="product_id">
+                        Loan Product
+                    </label>
 
-                    <?php foreach ($products as $product): ?>
+                    <select name="product_id"
+                            id="product_id"
+                            required>
 
-                        <option value="<?= (int)$product["product_id"] ?>">
-
-                            <?= e($product["product_name"]) ?>
-                            - <?= e($product["base_interest_rate"]) ?>%
-                            - <?= e($product["term_years"]) ?> Years
-
+                        <option value="">
+                            Select Loan Product
                         </option>
 
-                    <?php endforeach; ?>
+                        <?php foreach ($products as $product): ?>
 
-                </select>
+                            <option value="<?= (int)$product["product_id"] ?>">
 
-                <button type="submit" class="broker-submit-btn">
-                    Add Quote
-                </button>
+                                <?= e($product["product_name"]) ?>
+                                - <?= e($product["base_interest_rate"]) ?>%
+                                - <?= (int)$product["term_years"] ?> Years
 
-            </form>
+                            </option>
+
+                        <?php endforeach; ?>
+
+                    </select>
+
+                    <button type="submit"
+                            class="broker-submit-btn">
+
+                        Add Quote
+
+                    </button>
+
+                </form>
+
+            <?php endif; ?>
 
         </section>
 
@@ -406,31 +513,49 @@ try {
 
     <h3>Available Loan Quotes</h3>
 
+    <p>
+        Every borrower must accept the same quote before
+        staff can confirm it.
+    </p>
+
     <?php if (empty($quotes)): ?>
 
         <p>No loan products have been quoted yet.</p>
 
     <?php else: ?>
 
-        <!-- Display application loan quotes -->
         <div class="broker-table-wrapper">
 
             <table class="broker-table broker-quote-table">
 
                 <tr>
-
                     <th>Product</th>
                     <th>Product Type</th>
                     <th>Term</th>
-                    <th>Quoted Rate</th>
+                    <th>Interest Rate</th>
                     <th>Loan Amount</th>
                     <th>Quote Date</th>
-                    <th>Selected</th>
+                    <th>Borrower Responses</th>
+                    <th>Confirmation</th>
                     <th>Action</th>
-
                 </tr>
 
                 <?php foreach ($quotes as $quote): ?>
+
+                    <?php
+
+                    $borrowerCount = (int)$quote["borrower_count"];
+                    $acceptedCount = (int)$quote["accepted_count"];
+                    $rejectedCount = (int)$quote["rejected_count"];
+
+                    $pendingCount = $borrowerCount
+                        - $acceptedCount
+                        - $rejectedCount;
+
+                    $allAccepted = $borrowerCount > 0 &&
+                        $acceptedCount === $borrowerCount;
+
+                    ?>
 
                     <tr>
 
@@ -439,11 +564,13 @@ try {
                         <td><?= e($quote["product_type"]) ?></td>
 
                         <td>
-                            <?= e($quote["term_years"]) ?> Years
+                            <?= (int)$quote["term_years"] ?> Years
                         </td>
 
                         <td>
-                            <?= e($quote["quoted_interest_rate"]) ?>%
+                            <?= number_format(
+                                (float)$quote["quoted_interest_rate"], 2
+                            ) ?>%
                         </td>
 
                         <td>
@@ -454,21 +581,41 @@ try {
 
                         <td><?= e($quote["quoted_date"]) ?></td>
 
-                        <td><?= e($quote["selected"]) ?></td>
+                        <td>
+
+                            <p class="quote-accepted">
+                                <?= $acceptedCount ?> /
+                                <?= $borrowerCount ?> Accepted
+                            </p>
+
+                            <p class="quote-rejected">
+                                <?= $rejectedCount ?> Rejected
+                            </p>
+
+                            <p class="quote-pending">
+                                <?= $pendingCount ?> Pending
+                            </p>
+
+                        </td>
+
+                        <td>
+                            <?= e($quote["confirmation"]) ?>
+                        </td>
 
                         <td>
 
-                            <?php if ($quote["selected"] === "Yes"): ?>
+                            <?php if ($quote["confirmation"] === "Confirmed"): ?>
 
                                 <span class="broker-selected-quote">
-                                    Selected
+                                    Confirmed
                                 </span>
 
-                            <?php elseif ($canManage): ?>
+                            <?php elseif ($canConfirm && $allAccepted): ?>
 
-                                <!-- Select a loan quote -->
                                 <form method="post"
-                                      onsubmit="return confirm('Select this loan quote?');">
+                                      onsubmit="return confirm(
+                                          'Confirm this agreed loan quote?'
+                                      );">
 
                                     <input type="hidden"
                                            name="csrf_token"
@@ -482,15 +629,27 @@ try {
                                            name="product_id"
                                            value="<?= (int)$quote["product_id"] ?>">
 
-                                    <button type="submit" class="broker-task-btn">
-                                        Select Quote
+                                    <button type="submit"
+                                            class="broker-task-btn">
+
+                                        Confirm Agreed Quote
+
                                     </button>
 
                                 </form>
 
+                            <?php elseif ($finalized): ?>
+
+                                Another quote confirmed
+
+                            <?php elseif ($rejectedCount > 0): ?>
+
+                                Borrower disagreement
+
                             <?php else: ?>
 
-                                Not Selected
+                                Awaiting borrower agreement
+                                or further action unavailable
 
                             <?php endif; ?>
 
@@ -506,7 +665,6 @@ try {
 
     <?php endif; ?>
 
-    <!-- Page navigation -->
     <div class="broker-table-actions">
 
         <a href="view_application.php?id=<?= (int)$applicationId ?>">
