@@ -96,6 +96,10 @@ function e($value)
 
             <a href="view_document_types.php">Document Types</a>
 
+            <a href="reports.php">Reports &amp; Analytics</a>
+
+            <a href="data_manager.php">Data Management</a>
+
         </nav>
 
         <!-- Secure logout -->
